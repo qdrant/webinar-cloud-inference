@@ -1,0 +1,18 @@
+[project]
+name = "webinar-cloud-inference"
+version = "0.1.0"
+description = "Add your description here"
+requires-python = ">=3.10"
+dependencies = [
+    "python-dotenv>=1.1.1",
+    "qdrant-client>=1.14.3",
+    "supervision>=0.26.0",
+    "typer>=0.16.0",
+    "ultralytics>=8.3.167",
+    "wget>=3.2",
+]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.12.4",
+]
