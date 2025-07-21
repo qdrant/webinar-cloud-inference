@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Personal Image Catalog - Search images with AI-powered multimodal search">
+    <title>Personal Image Catalog</title>
+    <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />
+    <link href="style.css" rel="stylesheet" type="text/css" />
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</head>
+<body class="min-h-screen bg-base-100">
+    <!-- Hero Section -->
+    <div class="hero bg-base-200 py-16">
+        <div class="hero-content text-center max-w-4xl">
+            <div class="w-full">
+                <!-- Title -->
+                <h1 class="text-5xl font-bold text-primary mb-8">Personal Image Catalog</h1>
+                <p class="text-lg text-base-content/70 mb-8">Search images with AI-powered multimodal search</p>
+
+                <!-- Search Bar -->
+                <div class="form-control mb-6">
+                    <div class="join w-full max-w-2xl mx-auto">
+                        <div class="relative flex-1">
+                            <input
+                                type="text"
+                                placeholder="Search for images by description, objects, or content..."
+                                class="input input-bordered input-lg join-item w-full pr-12"
+                                id="searchInput"
+                            />
+                            <button
+                                class="btn btn-ghost btn-sm btn-circle absolute right-2 top-1/2 transform -translate-y-1/2 hidden"
+                                id="clearBtn"
+                                title="Clear search"
+                            >
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                            </button>
+                        </div>
+                        <button class="btn btn-primary btn-lg join-item" id="searchBtn">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                            </svg>
+                            <span class="hidden sm:inline">Search</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Example Queries -->
+                <div class="mb-6">
+                    <h3 class="text-sm font-medium text-base-content/70 mb-3">Try these examples:</h3>
+                    <div class="flex flex-wrap gap-2 justify-center">
+                        <button class="btn btn-sm btn-outline example-query" data-query="cats playing in the garden">
+                            cats playing in the garden
+                        </button>
+                        <button class="btn btn-sm btn-outline example-query" data-query="red sports car">
+                            red sports car
+                        </button>
+                        <button class="btn btn-sm btn-outline example-query" data-query="people walking on the beach">
+                            people walking on the beach
+                        </button>
+                        <button class="btn btn-sm btn-outline example-query" data-query="mountain landscape">
+                            mountain landscape
+                        </button>
+                        <button class="btn btn-sm btn-outline example-query" data-query="food on a table">
+                            food on a table
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-8 max-w-7xl">
+
+        <!-- Filters Section -->
+        <section class="mb-8">
+            <div class="bg-base-200 rounded-lg p-6">
+                <h3 class="text-lg font-medium mb-4">Filters</h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- Result Type Filter -->
+                    <div class="form-control">
+                        <label class="label">
+                            <span class="label-text font-medium">Result Type</span>
+                        </label>
+                        <select class="select select-bordered" id="resultTypeFilter">
+                            <option value="all">All Results</option>
+                            <option value="entire">Entire Images</option>
+                            <option value="objects">Detected Objects</option>
+                        </select>
+                    </div>
+
+                    <!-- Object Type Filter -->
+                    <div class="form-control">
+                        <label class="label">
+                            <span class="label-text font-medium">Object Types</span>
+                        </label>
+                        <div class="dropdown dropdown-bottom w-full">
+                            <div tabindex="0" role="button" class="btn btn-outline w-full justify-between" id="objectTypeButton">
+                                <span id="objectTypeLabel">Select object types...</span>
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                                </svg>
+                            </div>
+                            <div tabindex="0" class="dropdown-content menu p-2 shadow bg-base-100 rounded-box w-full max-h-60 overflow-y-auto">
+                                <label class="label cursor-pointer">
+                                    <span class="label-text">Person</span>
+                                    <input type="checkbox" class="checkbox checkbox-sm" value="person" name="objectType">
+                                </label>
+                                <label class="label cursor-pointer">
+                                    <span class="label-text">Car</span>
+                                    <input type="checkbox" class="checkbox checkbox-sm" value="car" name="objectType">
+                                </label>
+                                <label class="label cursor-pointer">
+                                    <span class="label-text">Cat</span>
+                                    <input type="checkbox" class="checkbox checkbox-sm" value="cat" name="objectType">
+                                </label>
+                                <label class="label cursor-pointer">
+                                    <span class="label-text">Dog</span>
+                                    <input type="checkbox" class="checkbox checkbox-sm" value="dog" name="objectType">
+                                </label>
+                                <label class="label cursor-pointer">
+                                    <span class="label-text">Bicycle</span>
+                                    <input type="checkbox" class="checkbox checkbox-sm" value="bicycle" name="objectType">
+                                </label>
+                                <label class="label cursor-pointer">
+                                    <span class="label-text">Motorcycle</span>
+                                    <input type="checkbox" class="checkbox checkbox-sm" value="motorcycle" name="objectType">
+                                </label>
+                                <label class="label cursor-pointer">
+                                    <span class="label-text">Airplane</span>
+                                    <input type="checkbox" class="checkbox checkbox-sm" value="airplane" name="objectType">
+                                </label>
+                                <label class="label cursor-pointer">
+                                    <span class="label-text">Bus</span>
+                                    <input type="checkbox" class="checkbox checkbox-sm" value="bus" name="objectType">
+                                </label>
+                                <label class="label cursor-pointer">
+                                    <span class="label-text">Train</span>
+                                    <input type="checkbox" class="checkbox checkbox-sm" value="train" name="objectType">
+                                </label>
+                                <label class="label cursor-pointer">
+                                    <span class="label-text">Truck</span>
+                                    <input type="checkbox" class="checkbox checkbox-sm" value="truck" name="objectType">
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Confidence Level Filter -->
+                    <div class="form-control">
+                        <label class="label">
+                            <span class="label-text font-medium">Minimum Confidence</span>
+                            <span class="label-text-alt" id="confidenceValue">25%+</span>
+                        </label>
+                        <div class="space-y-2">
+                            <input
+                                type="range"
+                                min="0"
+                                max="100"
+                                value="25"
+                                class="range range-primary range-sm"
+                                id="confidenceMin"
+                            />
+                            <div class="flex justify-between text-xs text-base-content/60">
+                                <span>0%</span>
+                                <span>25%</span>
+                                <span>50%</span>
+                                <span>75%</span>
+                                <span>100%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Results Section -->
+        <section>
+            <!-- Results Header -->
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold">Search Results</h2>
+                <div class="stats shadow">
+                    <div class="stat">
+                        <div class="stat-title">Found</div>
+                        <div class="stat-value text-primary" id="resultsCount">0</div>
+                        <div class="stat-desc">images</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Loading State -->
+            <div class="flex justify-center py-12 hidden" id="loadingState">
+                <span class="loading loading-spinner loading-lg text-primary"></span>
+            </div>
+
+            <!-- Empty State -->
+            <div class="text-center py-12 hidden" id="emptyState">
+                <div class="hero">
+                    <div class="hero-content text-center">
+                        <div class="max-w-md">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-24 w-24 mx-auto text-base-content/30 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            </svg>
+                            <h3 class="text-xl font-bold">No images found</h3>
+                            <p class="text-base-content/70">Try adjusting your search terms or filters, or <button class="link link-primary" onclick="imageCatalog.showRandomImages()">view random images</button></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Results Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4" id="resultsGrid">
+                <!-- Results will be populated here by JavaScript -->
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer footer-center p-10 bg-base-200 text-base-content mt-16">
+        <nav class="grid grid-flow-col gap-4">
+            <a href="https://qdrant.tech/" target="_blank" class="link link-hover">Qdrant</a>
+            <a href="https://daisyui.com/" target="_blank" class="link link-hover">DaisyUI</a>
+            <a href="https://tailwindcss.com/" target="_blank" class="link link-hover">Tailwind CSS</a>
+            <a href="https://github.com/ultralytics/ultralytics" target="_blank" class="link link-hover">YOLOv8</a>
+            <a href="https://openai.com/clip" target="_blank" class="link link-hover">CLIP</a>
+        </nav>
+        <aside>
+            <p class="text-sm text-base-content/70">
+                Built with AI-powered multimodal search •
+                <a href="https://github.com/kacperlukawski/webinar-cloud-inference" target="_blank" class="link">View Source</a>
+            </p>
+        </aside>
+    </footer>
+
+    <!-- JavaScript -->
+    <script src="script.js"></script>
+</body>
+</html>
