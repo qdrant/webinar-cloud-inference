@@ -23,22 +23,24 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
+
 def get_qdrant_client():
     """Get Qdrant client instance."""
     qdrant_url = environ.get("QDRANT_URL")
     qdrant_api_key = environ.get("QDRANT_API_KEY")
-    
+
     if not qdrant_url or not qdrant_api_key:
         raise HTTPException(
-            status_code=500, 
-            detail="Qdrant configuration missing. Check QDRANT_URL and QDRANT_API_KEY environment variables."
+            status_code=500,
+            detail="Qdrant configuration missing. Check QDRANT_URL and QDRANT_API_KEY environment variables.",
         )
-    
+
     return QdrantClient(
         location=qdrant_url,
         api_key=qdrant_api_key,
         cloud_inference=True,
     )
+
 
 @router.post("/ingest", response_model=IngestResponse)
 async def ingest_image(request: IngestRequest):
@@ -47,20 +49,24 @@ async def ingest_image(request: IngestRequest):
         # Get Qdrant client and collection name
         client = get_qdrant_client()
         collection_name = environ.get("QDRANT_COLLECTION_NAME")
-        
+
         if not collection_name:
-            raise HTTPException(status_code=500, detail="QDRANT_COLLECTION_NAME not configured")
-        
+            raise HTTPException(
+                status_code=500, detail="QDRANT_COLLECTION_NAME not configured"
+            )
+
         # Check if collection exists
         if not client.collection_exists(collection_name=collection_name):
-            raise HTTPException(status_code=404, detail=f"Collection {collection_name} does not exist")
-        
+            raise HTTPException(
+                status_code=404, detail=f"Collection {collection_name} does not exist"
+            )
+
         # Convert URL to string for processing
         url = str(request.url)
-        
+
         # Create a helper array for keeping all the points
         points: list[models.PointStruct] = []
-        
+
         # Download the image and process it
         with tempfile.TemporaryDirectory() as tmpdir:
             # Check the content type
@@ -70,11 +76,13 @@ async def ingest_image(request: IngestRequest):
                 if not content_type.startswith("image/"):
                     raise HTTPException(
                         status_code=400,
-                        detail=f"File {url} is not an image. Content type: {content_type}"
+                        detail=f"File {url} is not an image. Content type: {content_type}",
                     )
             except requests.RequestException as e:
-                raise HTTPException(status_code=400, detail=f"Failed to access URL: {str(e)}")
-            
+                raise HTTPException(
+                    status_code=400, detail=f"Failed to access URL: {str(e)}"
+                )
+
             # Download the file
             try:
                 response = requests.get(url, timeout=30)
@@ -82,13 +90,15 @@ async def ingest_image(request: IngestRequest):
                 image_path = Path(tmpdir) / Path(url).name
                 image_path.write_bytes(response.content)
             except requests.RequestException as e:
-                raise HTTPException(status_code=400, detail=f"Failed to download image: {str(e)}")
-            
+                raise HTTPException(
+                    status_code=400, detail=f"Failed to download image: {str(e)}"
+                )
+
             # Load the entire image and add it as a point
             image = cv2.imread(str(image_path))
             if image is None:
                 raise HTTPException(status_code=400, detail="Failed to load image")
-            
+
             points.append(
                 models.PointStruct(
                     id=uuid.uuid4().hex,
@@ -107,13 +117,15 @@ async def ingest_image(request: IngestRequest):
                     },
                 )
             )
-            
+
             # Load the YOLO model and detect objects
             model = YOLO("yolov8n.pt")
             results = model(image, conf=0.5)
             detections = sv.Detections.from_ultralytics(results[0])
-            
-            for i, (xyxy, _, confidence, class_id, _, data) in enumerate(detections, start=1):
+
+            for i, (xyxy, _, confidence, class_id, _, data) in enumerate(
+                detections, start=1
+            ):
                 # Crop the selected bounding box of an object, convert to base64
                 cropped_image = crop_image(image, xyxy)
                 _, buffer = cv2.imencode(
@@ -121,7 +133,7 @@ async def ingest_image(request: IngestRequest):
                 )
                 base64_image = base64.b64encode(buffer).decode("utf-8")
                 class_name = data.get("class_name", "unknown")
-                
+
                 points.append(
                     models.PointStruct(
                         id=uuid.uuid4().hex,
@@ -143,31 +155,33 @@ async def ingest_image(request: IngestRequest):
                         },
                     )
                 )
-            
+
             # Remove all existing points from that URL to avoid duplicates
             client.delete(
                 collection_name=collection_name,
                 points_selector=models.Filter(
                     must=[
-                        models.FieldCondition(key="url", match=models.MatchValue(value=url))
+                        models.FieldCondition(
+                            key="url", match=models.MatchValue(value=url)
+                        )
                     ]
                 ),
             )
-            
+
             # Upload all points to Qdrant
             client.upload_points(
                 collection_name=collection_name,
                 points=points,
                 batch_size=20,
             )
-            
+
             return IngestResponse(
                 success=True,
                 message=f"Successfully ingested image with {len(points)} points",
                 points_added=len(points),
-                url=url
+                url=url,
             )
-            
+
     except HTTPException:
         raise
     except Exception as e:

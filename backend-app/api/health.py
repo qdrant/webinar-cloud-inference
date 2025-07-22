@@ -15,22 +15,24 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
+
 def get_qdrant_client():
     """Get Qdrant client instance."""
     qdrant_url = environ.get("QDRANT_URL")
     qdrant_api_key = environ.get("QDRANT_API_KEY")
-    
+
     if not qdrant_url or not qdrant_api_key:
         raise HTTPException(
-            status_code=500, 
-            detail="Qdrant configuration missing. Check QDRANT_URL and QDRANT_API_KEY environment variables."
+            status_code=500,
+            detail="Qdrant configuration missing. Check QDRANT_URL and QDRANT_API_KEY environment variables.",
         )
-    
+
     return QdrantClient(
         location=qdrant_url,
         api_key=qdrant_api_key,
         cloud_inference=True,
     )
+
 
 @router.get("/health", response_model=HealthResponse)
 async def health_check():
@@ -38,7 +40,7 @@ async def health_check():
     try:
         # Get Qdrant client
         client = get_qdrant_client()
-        
+
         # Get collection name
         collection_name = environ.get("QDRANT_COLLECTION_NAME")
         if not collection_name:
@@ -47,20 +49,20 @@ async def health_check():
                 qdrant_connected=True,
                 collection_exists=False,
                 collection_name=None,
-                points_count=None
+                points_count=None,
             )
-        
+
         # Check if collection exists and get info
         try:
             collection_info = client.get_collection(collection_name=collection_name)
             points_count = collection_info.points_count
-            
+
             return HealthResponse(
                 status="healthy",
                 qdrant_connected=True,
                 collection_exists=True,
                 collection_name=collection_name,
-                points_count=points_count
+                points_count=points_count,
             )
         except UnexpectedResponse:
             return HealthResponse(
@@ -68,9 +70,9 @@ async def health_check():
                 qdrant_connected=True,
                 collection_exists=False,
                 collection_name=collection_name,
-                points_count=None
+                points_count=None,
             )
-            
+
     except Exception as e:
         logger.error(f"Health check failed: {str(e)}")
         return HealthResponse(
@@ -78,5 +80,5 @@ async def health_check():
             qdrant_connected=False,
             collection_exists=False,
             collection_name=environ.get("QDRANT_COLLECTION_NAME"),
-            points_count=None
+            points_count=None,
         )
