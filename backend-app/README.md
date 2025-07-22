@@ -8,15 +8,10 @@ FastAPI backend application for the cloud inference webinar with Qdrant integrat
 - **Qdrant Integration** for vector search and storage
 - **Image Ingestion** with object detection using YOLO
 - **Text-based Search** using CLIP embeddings
-- **Health Checks** for monitoring system status
 
 ## API Endpoints
 
-### Health Check
-- `GET /api/v1/health` - Check system health and Qdrant connection
-
 ### Search
-- `POST /api/v1/search` - Search images using text query (JSON body)
 - `GET /api/v1/search` - Search images using text query (query parameters)
 
 ### Ingestion
@@ -85,7 +80,6 @@ backend-app/
 ├── main.py              # FastAPI application entry point
 ├── api/                 # API route modules
 │   ├── __init__.py
-│   ├── health.py        # Health check endpoints
 │   ├── search.py        # Search endpoints
 │   └── ingest.py        # Image ingestion endpoints
 ├── models/              # Pydantic data models

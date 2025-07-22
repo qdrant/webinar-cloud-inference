@@ -7,7 +7,6 @@ import logging
 
 from api.search import router as search_router
 from api.ingest import router as ingest_router
-from api.health import router as health_router
 from setup import setup_qdrant_collection
 
 # Configure logging
@@ -64,7 +63,6 @@ app.add_middleware(
 )
 
 # Include routers
-app.include_router(health_router, prefix="/api/v1", tags=["health"])
 app.include_router(search_router, prefix="/api/v1", tags=["search"])
 app.include_router(ingest_router, prefix="/api/v1", tags=["ingest"])
 
@@ -76,7 +74,6 @@ async def root():
         "message": "Webinar Cloud Inference API",
         "version": "0.1.0",
         "docs": "/docs",
-        "health": "/api/v1/health",
     }
 
 

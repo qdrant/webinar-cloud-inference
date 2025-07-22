@@ -1,7 +1,6 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
 from qdrant_client import QdrantClient, models
 from dotenv import load_dotenv
-from os import environ
 import logging
 import base64
 import tempfile
@@ -14,6 +13,7 @@ from supervision.utils.image import crop_image
 import supervision as sv
 
 from models.schemas import IngestRequest, IngestResponse
+from dependencies import get_qdrant_client, get_collection_name
 
 # Load environment variables
 load_dotenv()
@@ -24,37 +24,14 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
-def get_qdrant_client():
-    """Get Qdrant client instance."""
-    qdrant_url = environ.get("QDRANT_URL")
-    qdrant_api_key = environ.get("QDRANT_API_KEY")
-
-    if not qdrant_url or not qdrant_api_key:
-        raise HTTPException(
-            status_code=500,
-            detail="Qdrant configuration missing. Check QDRANT_URL and QDRANT_API_KEY environment variables.",
-        )
-
-    return QdrantClient(
-        location=qdrant_url,
-        api_key=qdrant_api_key,
-        cloud_inference=True,
-    )
-
-
 @router.post("/ingest", response_model=IngestResponse)
-async def ingest_image(request: IngestRequest):
+async def ingest_image(
+    request: IngestRequest,
+    client: QdrantClient = Depends(get_qdrant_client),
+    collection_name: str = Depends(get_collection_name),
+):
     """Ingest an image from URL, detect objects, and store in Qdrant."""
     try:
-        # Get Qdrant client and collection name
-        client = get_qdrant_client()
-        collection_name = environ.get("QDRANT_COLLECTION_NAME")
-
-        if not collection_name:
-            raise HTTPException(
-                status_code=500, detail="QDRANT_COLLECTION_NAME not configured"
-            )
-
         # Check if collection exists
         if not client.collection_exists(collection_name=collection_name):
             raise HTTPException(
