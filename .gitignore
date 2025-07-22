@@ -192,14 +192,6 @@ Desktop.ini
 *.pkl
 *.joblib
 
-# Data files
-*.csv
-*.json
-*.parquet
-*.feather
-*.xlsx
-*.xls
-
 # Output directories
 output/
 outputs/

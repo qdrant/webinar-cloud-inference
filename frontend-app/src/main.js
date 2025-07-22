@@ -1,6 +1,8 @@
 // Personal Image Catalog - Frontend JavaScript
 // Handles search functionality, filters, and UI interactions
 
+import './style.css'
+
 class ImageCatalog {
     constructor() {
         this.searchInput = document.getElementById('searchInput');
@@ -12,7 +14,7 @@ class ImageCatalog {
         this.emptyState = document.getElementById('emptyState');
         this.confidenceMin = document.getElementById('confidenceMin');
         this.confidenceValue = document.getElementById('confidenceValue');
-        this.resultTypeFilter = document.getElementById('resultTypeFilter');
+        this.resultTypeCheckboxes = document.querySelectorAll('input[name="resultType"]');
         this.objectTypeCheckboxes = document.querySelectorAll('input[name="objectType"]');
         this.objectTypeButton = document.getElementById('objectTypeButton');
         this.objectTypeLabel = document.getElementById('objectTypeLabel');
@@ -55,8 +57,10 @@ class ImageCatalog {
         // Confidence range slider
         this.confidenceMin.addEventListener('input', () => this.updateConfidenceRange());
 
-        // Filter changes
-        this.resultTypeFilter.addEventListener('change', () => this.applyFilters());
+        // Result type checkboxes
+        this.resultTypeCheckboxes.forEach(checkbox => {
+            checkbox.addEventListener('change', () => this.applyFilters());
+        });
 
         // Object type multi-select
         this.objectTypeCheckboxes.forEach(checkbox => {
@@ -104,8 +108,10 @@ class ImageCatalog {
     }
 
     resetFilters() {
-        // Reset result type filter
-        this.resultTypeFilter.value = 'all';
+        // Reset result type checkboxes (check both by default)
+        this.resultTypeCheckboxes.forEach(checkbox => {
+            checkbox.checked = true;
+        });
 
         // Reset object type checkboxes
         this.objectTypeCheckboxes.forEach(checkbox => {
@@ -178,7 +184,7 @@ class ImageCatalog {
     generateMockResults(query) {
         const results = [];
         const numResults = Math.floor(Math.random() * 20) + 5; // 5-25 results
-        
+
         for (let i = 0; i < numResults; i++) {
             const isObject = Math.random() > 0.6;
             results.push({
@@ -194,7 +200,7 @@ class ImageCatalog {
                 }
             });
         }
-        
+
         return results;
     }
 
@@ -237,14 +243,14 @@ class ImageCatalog {
     createResultCard(result) {
         const card = document.createElement('div');
         card.className = 'card bg-base-100 shadow-md hover:shadow-lg transition-shadow cursor-pointer';
-        
+
         const confidencePercent = Math.round(result.confidence * 100);
         const badgeColor = result.type === 'object' ? 'badge-secondary' : 'badge-primary';
-        
+
         card.innerHTML = `
             <figure class="aspect-square">
-                <img 
-                    src="${result.url}" 
+                <img
+                    src="${result.url}"
                     alt="${result.description}"
                     class="w-full h-full object-cover"
                     loading="lazy"
@@ -264,7 +270,7 @@ class ImageCatalog {
 
         // Add click handler for modal or detailed view
         card.addEventListener('click', () => this.showImageModal(result));
-        
+
         return card;
     }
 
@@ -292,10 +298,10 @@ class ImageCatalog {
                 <button>close</button>
             </form>
         `;
-        
+
         document.body.appendChild(modal);
         modal.showModal();
-        
+
         // Remove modal when closed
         modal.addEventListener('close', () => {
             document.body.removeChild(modal);
@@ -325,7 +331,9 @@ class ImageCatalog {
     applyFilters() {
         if (this.currentResults.length === 0) return;
 
-        const resultType = this.resultTypeFilter.value;
+        const selectedResultTypes = Array.from(this.resultTypeCheckboxes)
+            .filter(cb => cb.checked)
+            .map(cb => cb.value);
         const selectedObjectTypes = Array.from(this.objectTypeCheckboxes)
             .filter(cb => cb.checked)
             .map(cb => cb.value);
@@ -333,9 +341,14 @@ class ImageCatalog {
 
         let filteredResults = this.currentResults.filter(result => {
             // Result type filter
-            if (resultType !== 'all') {
-                if (resultType === 'entire' && result.type !== 'entire') return false;
-                if (resultType === 'objects' && result.type !== 'object') return false;
+            if (selectedResultTypes.length > 0) {
+                if (selectedResultTypes.includes('entire') && result.type === 'entire') {
+                    // Allow entire images
+                } else if (selectedResultTypes.includes('objects') && result.type === 'object') {
+                    // Allow detected objects
+                } else {
+                    return false;
+                }
             }
 
             // Object type filter (multi-select)
@@ -396,9 +409,9 @@ class ImageCatalog {
             </svg>
             <span>${message}</span>
         `;
-        
+
         document.body.appendChild(alert);
-        
+
         // Auto remove after 3 seconds
         setTimeout(() => {
             if (document.body.contains(alert)) {
@@ -413,3 +426,6 @@ let imageCatalog;
 document.addEventListener('DOMContentLoaded', () => {
     imageCatalog = new ImageCatalog();
 });
+
+// Make imageCatalog globally available for the HTML onclick handler
+window.imageCatalog = imageCatalog;

@@ -45,5 +45,5 @@ except UnexpectedResponse as e:
     client.create_payload_index(
         collection_name=qdrant_collection_name,
         field_name="caption",
-        field_schema=models.PayloadSchemaType.KEYWORD,
+        field_schema=models.PayloadSchemaType.TEXT,
     )

@@ -5,11 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Personal Image Catalog - Search images with AI-powered multimodal search">
     <title>Personal Image Catalog</title>
-    <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />
-    <link href="style.css" rel="stylesheet" type="text/css" />
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="/src/style.css" />
 </head>
-<body class="min-h-screen bg-base-100">
+<body class="min-h-screen bg-base-100" data-theme="corporate">
     <!-- Hero Section -->
     <div class="hero bg-base-200 py-16">
         <div class="hero-content text-center max-w-4xl">
@@ -85,11 +83,16 @@
                         <label class="label">
                             <span class="label-text font-medium">Result Type</span>
                         </label>
-                        <select class="select select-bordered" id="resultTypeFilter">
-                            <option value="all">All Results</option>
-                            <option value="entire">Entire Images</option>
-                            <option value="objects">Detected Objects</option>
-                        </select>
+                        <div class="space-y-2">
+                            <label class="label cursor-pointer">
+                                <span class="label-text">Entire Images</span>
+                                <input type="checkbox" class="checkbox checkbox-sm" value="entire" name="resultType" checked>
+                            </label>
+                            <label class="label cursor-pointer">
+                                <span class="label-text">Detected Objects</span>
+                                <input type="checkbox" class="checkbox checkbox-sm" value="objects" name="resultType" checked>
+                            </label>
+                        </div>
                     </div>
 
                     <!-- Object Type Filter -->
@@ -230,12 +233,12 @@
         <aside>
             <p class="text-sm text-base-content/70">
                 Built with AI-powered multimodal search •
-                <a href="https://github.com/kacperlukawski/webinar-cloud-inference" target="_blank" class="link">View Source</a>
+                <a href="https://github.com/qdrant/webinar-cloud-inference" target="_blank" class="link">View Source</a>
             </p>
         </aside>
     </footer>
 
     <!-- JavaScript -->
-    <script src="script.js"></script>
+    <script type="module" src="/src/main.js"></script>
 </body>
 </html>

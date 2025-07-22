@@ -61,9 +61,16 @@ def ingest(url: str):
                 vector={
                     "clip-vit-b-32": models.Image(
                         image=url, model="qdrant/clip-vit-b-32-vision"
-                    )
+                    ),
                 },
-                payload={"url": url, "caption": None,},
+                payload={
+                    "url": url,
+                    "shape": {
+                        "width": image.shape[1],
+                        "height": image.shape[0],
+                    },
+                    "caption": None,
+                },
             )
         )
 
@@ -94,10 +101,14 @@ def ingest(url: str):
                     },
                     payload={
                         "url": url,
+                        "shape": {
+                            "width": image.shape[1],
+                            "height": image.shape[0],
+                        },
                         "caption": None,
                         "class_name": class_name,
                         "confidence": confidence.item(),
-                        "xyxy": xyxy.tolist(),
+                        "xyxy": xyxy.round().astype(int).tolist(),
                     },
                 )
             )

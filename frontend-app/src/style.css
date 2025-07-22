@@ -1,5 +1,7 @@
 @import "tailwindcss";
-@plugin "daisyui";
+@plugin "daisyui" {
+    themes: corporate;
+}
 
 /* Custom styles for the Personal Image Catalog */
 
