@@ -87,24 +87,7 @@
         <section class="mb-8">
             <div class="bg-base-200 rounded-lg p-6">
                 <h3 class="text-lg font-medium mb-4">Filters</h3>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <!-- Result Type Filter -->
-                    <div class="form-control">
-                        <label class="label">
-                            <span class="label-text font-medium">Result Type</span>
-                        </label>
-                        <div class="space-y-2">
-                            <label class="label cursor-pointer">
-                                <span class="label-text">Entire Images</span>
-                                <input type="checkbox" class="checkbox checkbox-sm" value="entire" name="resultType" checked>
-                            </label>
-                            <label class="label cursor-pointer">
-                                <span class="label-text">Detected Objects</span>
-                                <input type="checkbox" class="checkbox checkbox-sm" value="objects" name="resultType" checked>
-                            </label>
-                        </div>
-                    </div>
-
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <!-- Object Type Filter -->
                     <div class="form-control">
                         <label class="label">
@@ -218,7 +201,6 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                             </svg>
                             <h3 class="text-xl font-bold">No images found</h3>
-                            <p class="text-base-content/70">Try adjusting your search terms or filters, or <button class="link link-primary" onclick="imageCatalog.showRandomImages()">view random images</button></p>
                         </div>
                     </div>
                 </div>
@@ -267,17 +249,6 @@
                         placeholder="https://example.com/image.jpg"
                         required
                     />
-                </div>
-                <div class="form-control">
-                    <label class="label">
-                        <span class="label-text">Caption (optional)</span>
-                    </label>
-                    <textarea
-                        id="modalImageCaptionInput"
-                        class="textarea textarea-bordered w-full"
-                        placeholder="Describe the image..."
-                        rows="3"
-                    ></textarea>
                 </div>
                 <div class="modal-action">
                     <button type="button" class="btn btn-ghost" onclick="document.getElementById('addImageModal').close()">Cancel</button>

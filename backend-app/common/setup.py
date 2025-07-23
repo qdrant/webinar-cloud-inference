@@ -40,7 +40,7 @@ def setup_qdrant_collection():
         # Connect to Qdrant cluster
         client = QdrantClient(location=qdrant_url, api_key=qdrant_api_key)
 
-        # Check if collection exists
+        # Check if the collection exists
         try:
             collection_info = client.get_collection(
                 collection_name=qdrant_collection_name
@@ -75,6 +75,11 @@ def setup_qdrant_collection():
                 collection_name=qdrant_collection_name,
                 field_name="class_name",
                 field_schema=models.PayloadSchemaType.KEYWORD,
+            )
+            client.create_payload_index(
+                collection_name=qdrant_collection_name,
+                field_name="confidence",
+                field_schema=models.PayloadSchemaType.FLOAT,
             )
             logger.info("Payload indexes created successfully.")
             return True

@@ -31,6 +31,28 @@ async def search_images(
 
         # Build filter conditions
         filter_conditions = []
+
+        if search_request.min_confidence:
+            # Objects have confidence, entire images do not, so we have an alternative condition
+            filter_conditions.append(
+                models.Filter(
+                    should=[
+                        models.FieldCondition(
+                            key="confidence",
+                            range=models.Range(gte=search_request.min_confidence),
+                        ),
+                        models.FieldCondition(
+                            key="confidence",
+                            is_null=True,
+                        ),
+                        models.FieldCondition(
+                            key="confidence",
+                            is_empty=True,
+                        ),
+                    ]
+                )
+            )
+
         if search_request.filter_by_class:
             filter_conditions.append(
                 models.FieldCondition(
@@ -45,23 +67,32 @@ async def search_images(
             search_filter = models.Filter(must=filter_conditions)
 
         # Perform search
-        search_results = client.query_points(
-            collection_name=collection_name,
-            query=models.Document(
-                text=search_request.query,
-                model="qdrant/clip-vit-b-32-text",
-            ),
-            using="clip-vit-b-32",
-            query_filter=search_filter,
-            with_payload=True,
-            limit=search_request.limit,
-        )
+        if search_request.query:
+            search_results = client.query_points(
+                collection_name=collection_name,
+                query=models.Document(
+                    text=search_request.query,
+                    model="qdrant/clip-vit-b-32-text",
+                ),
+                using="clip-vit-b-32",
+                query_filter=search_filter,
+                with_payload=True,
+                limit=search_request.limit,
+            )
+        else:
+            # If no query is provided, return random images
+            search_results = client.query_points(
+                collection_name=collection_name,
+                query_filter=search_filter,
+                with_payload=True,
+                limit=search_request.limit,
+            )
 
         # Format results
         results = []
         for point in search_results.points:
             payload = point.payload or {}
-            result_type = "object" if "class_name" in payload else "entire"
+            result_type = "object" if payload.get("class_name", None) else "entire"
             confidence = payload.get("confidence", 1.0)
             object_type = payload.get("class_name", None)
             dimensions = payload.get("shape", {"width": 300, "height": 200})

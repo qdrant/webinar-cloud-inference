@@ -1,6 +1,5 @@
 from pydantic import BaseModel, HttpUrl
-from typing import Optional, List, Dict, Any, Literal
-from uuid import UUID
+from typing import Optional, List, Literal
 
 
 ResultType = Literal["entire", "object"]
@@ -25,7 +24,7 @@ class SearchResult(BaseModel):
 class SearchRequest(BaseModel):
     """Request model for search endpoint."""
 
-    query: str
+    query: Optional[str] = None
     limit: Optional[int] = 10
     min_confidence: Optional[float] = None
     filter_by_class: Optional[list[str]] = None

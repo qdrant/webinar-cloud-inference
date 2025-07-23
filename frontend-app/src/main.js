@@ -14,9 +14,7 @@ class ImageCatalog {
         this.emptyState = document.getElementById('emptyState');
         this.confidenceMin = document.getElementById('confidenceMin');
         this.confidenceValue = document.getElementById('confidenceValue');
-        this.resultTypeCheckboxes = document.querySelectorAll('input[name="resultType"]');
         this.objectTypeCheckboxes = document.querySelectorAll('input[name="objectType"]');
-        this.objectTypeButton = document.getElementById('objectTypeButton');
         this.objectTypeLabel = document.getElementById('objectTypeLabel');
 
         // Modal elements
@@ -24,17 +22,13 @@ class ImageCatalog {
         this.addImageModal = document.getElementById('addImageModal');
         this.addImageForm = document.getElementById('addImageForm');
         this.modalImageUrlInput = document.getElementById('modalImageUrlInput');
-        this.modalImageCaptionInput = document.getElementById('modalImageCaptionInput');
         this.modalIngestBtn = document.getElementById('modalIngestBtn');
-
-        this.currentResults = [];
-        this.isLoading = false;
 
         this.initializeEventListeners();
         this.updateObjectTypeLabel();
         this.updateConfidenceRange();
         this.toggleClearButton();
-        this.showRandomImages();
+        this.performSearch();
     }
 
     initializeEventListeners() {
@@ -65,16 +59,11 @@ class ImageCatalog {
         // Confidence range slider
         this.confidenceMin.addEventListener('input', () => this.updateConfidenceRange());
 
-        // Result type checkboxes
-        this.resultTypeCheckboxes.forEach(checkbox => {
-            checkbox.addEventListener('change', () => this.applyFilters());
-        });
-
         // Object type multi-select
         this.objectTypeCheckboxes.forEach(checkbox => {
             checkbox.addEventListener('change', () => {
                 this.updateObjectTypeLabel();
-                this.applyFilters();
+                this.performSearch();
             });
         });
 
@@ -85,25 +74,18 @@ class ImageCatalog {
 
     async performSearch() {
         const query = this.searchInput.value.trim();
-        if (!query) {
-            this.showAlert('Please enter a search query', 'warning');
-            return;
-        }
 
         this.showLoading();
 
         try {
             // Get current filter values
-            const selectedResultTypes = Array.from(this.resultTypeCheckboxes)
-                .filter(cb => cb.checked)
-                .map(cb => cb.value);
             const selectedObjectTypes = Array.from(this.objectTypeCheckboxes)
                 .filter(cb => cb.checked)
                 .map(cb => cb.value);
             const minConfidence = parseInt(this.confidenceMin.value) / 100;
 
             // Call the actual backend search API
-            const results = await this.searchBackend(query, selectedResultTypes, selectedObjectTypes, minConfidence);
+            const results = await this.searchBackend(query, selectedObjectTypes, minConfidence);
             this.currentResults = results;
             this.displayResults(results, false);
         } catch (error) {
@@ -116,9 +98,8 @@ class ImageCatalog {
     clearSearch() {
         this.searchInput.value = '';
         this.toggleClearButton();
-        this.currentResults = [];
         this.resetFilters();
-        this.showRandomImages();
+        this.performSearch();
     }
 
     toggleClearButton() {
@@ -131,11 +112,6 @@ class ImageCatalog {
     }
 
     resetFilters() {
-        // Reset result type checkboxes (check both by default)
-        this.resultTypeCheckboxes.forEach(checkbox => {
-            checkbox.checked = true;
-        });
-
         // Reset object type checkboxes
         this.objectTypeCheckboxes.forEach(checkbox => {
             checkbox.checked = false;
@@ -147,37 +123,7 @@ class ImageCatalog {
         this.updateConfidenceRange();
     }
 
-    async showRandomImages() {
-        this.showLoading();
-
-        try {
-            // Try to get random images from backend by searching for common terms
-            const randomQueries = ['image', 'photo', 'picture'];
-            const randomQuery = randomQueries[Math.floor(Math.random() * randomQueries.length)];
-
-            try {
-                const randomResults = await this.searchBackend(randomQuery, ['entire', 'objects'], null, 0.0);
-                // Shuffle and limit results
-                const shuffledResults = randomResults.sort(() => 0.5 - Math.random()).slice(0, 15);
-                this.currentResults = shuffledResults;
-                this.displayResults(shuffledResults, true);
-            } catch (backendError) {
-                console.warn('Backend not available, showing placeholder message:', backendError);
-                // If backend is not available, show a helpful message
-                this.currentResults = [];
-                this.showEmptyState();
-                this.showAlert('Backend not available. Please start the backend server to see images.', 'info');
-            }
-        } catch (error) {
-            console.error('Error loading random images:', error);
-            this.showAlert('Failed to load random images', 'error');
-            this.showEmptyState();
-        }
-    }
-
-
-
-    async searchBackend(query, resultTypes = ['entire', 'objects'], objectTypes = null, minConfidence = 0.25) {
+    async searchBackend(query, objectTypes = null, minConfidence = 0.25) {
         // Make API request to backend
         const response = await fetch(`/api/v1/search`, {
             method: 'POST',
@@ -185,7 +131,7 @@ class ImageCatalog {
                 'Content-Type': 'application/json',
             },
             body: JSON.stringify({
-                query: query,
+                query: query || '',
                 limit: 20,
                 min_confidence: minConfidence,
                 filter_by_class: objectTypes
@@ -201,23 +147,6 @@ class ImageCatalog {
 
         // Transform backend results to frontend format
         return searchResponse.results;
-    }
-
-    generateDescription(payload, isObject) {
-        if (isObject && payload.class_name) {
-            const confidence = Math.round((payload.confidence || 0) * 100);
-            return `Detected ${payload.class_name} (${confidence}% confidence)`;
-        }
-
-        if (payload.caption) {
-            return payload.caption;
-        }
-
-        if (payload.url) {
-            return `Image from ${new URL(payload.url).hostname}`;
-        }
-
-        return 'Image result';
     }
 
     displayResults(results, isRandom = false) {
@@ -267,7 +196,7 @@ class ImageCatalog {
                     </div>
                     ${result.confidence < 1 ? `<div class="badge badge-outline badge-sm">${confidencePercent}%</div>` : ''}
                 </div>
-                ${result.objectType ? `<p class="text-xs text-base-content/70 capitalize">${result.objectType}</p>` : ''}
+                ${result.object_type ? `<p class="text-xs text-base-content/70 capitalize">${result.object_type}</p>` : ''}
             </div>
         `;
 
@@ -291,7 +220,7 @@ class ImageCatalog {
                 </figure>
                 <div class="space-y-2">
                     <h3 class="font-bold text-lg">${result.type === 'object' ? 'Detected Object' : 'Image'}</h3>
-                    ${result.objectType ? `<p><strong>Object Type:</strong> ${result.objectType}</p>` : ''}
+                    ${result.object_type ? `<p><strong>Object Type:</strong> ${result.object_type}</p>` : ''}
                     ${result.confidence < 1 ? `<p><strong>Confidence:</strong> ${Math.round(result.confidence * 100)}%</p>` : ''}
                     <p><strong>Dimensions:</strong> ${result.dimensions.width} × ${result.dimensions.height}</p>
                 </div>
@@ -313,7 +242,7 @@ class ImageCatalog {
     updateConfidenceRange() {
         const minVal = parseInt(this.confidenceMin.value);
         this.confidenceValue.textContent = `${minVal}%+`;
-        this.applyFilters();
+        this.performSearch();
     }
 
     updateObjectTypeLabel() {
@@ -328,53 +257,6 @@ class ImageCatalog {
         } else {
             this.objectTypeLabel.textContent = `${selectedTypes.length} types selected`;
         }
-    }
-
-    applyFilters() {
-        // If there's a search query, re-run the search with new filters
-        const query = this.searchInput.value.trim();
-        if (query) {
-            this.performSearch();
-            return;
-        }
-
-        // If no search query, apply filters to current results (random images)
-        if (this.currentResults.length === 0) return;
-
-        const selectedResultTypes = Array.from(this.resultTypeCheckboxes)
-            .filter(cb => cb.checked)
-            .map(cb => cb.value);
-        const selectedObjectTypes = Array.from(this.objectTypeCheckboxes)
-            .filter(cb => cb.checked)
-            .map(cb => cb.value);
-        const minConfidence = parseInt(this.confidenceMin.value) / 100;
-
-        let filteredResults = this.currentResults.filter(result => {
-            // Result type filter
-            if (selectedResultTypes.length > 0) {
-                if (selectedResultTypes.includes('entire') && result.type === 'entire') {
-                    // Allow entire images
-                } else if (selectedResultTypes.includes('objects') && result.type === 'object') {
-                    // Allow detected objects
-                } else {
-                    return false;
-                }
-            }
-
-            // Object type filter (multi-select)
-            if (selectedObjectTypes.length > 0 && result.objectType) {
-                if (!selectedObjectTypes.includes(result.objectType)) return false;
-            }
-
-            // Confidence filter (minimum threshold)
-            if (result.confidence < minConfidence) return false;
-
-            return true;
-        });
-
-        // Check if we're showing random images (no search query)
-        const isRandom = !this.searchInput.value.trim();
-        this.displayResults(filteredResults, isRandom);
     }
 
     showLoading() {
