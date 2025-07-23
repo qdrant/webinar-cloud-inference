@@ -93,8 +93,19 @@ class ImageCatalog {
         this.showLoading();
 
         try {
-            // Simulate API call - replace with actual backend integration
-            await this.simulateSearch(query);
+            // Get current filter values
+            const selectedResultTypes = Array.from(this.resultTypeCheckboxes)
+                .filter(cb => cb.checked)
+                .map(cb => cb.value);
+            const selectedObjectTypes = Array.from(this.objectTypeCheckboxes)
+                .filter(cb => cb.checked)
+                .map(cb => cb.value);
+            const minConfidence = parseInt(this.confidenceMin.value) / 100;
+
+            // Call the actual backend search API
+            const results = await this.searchBackend(query, selectedResultTypes, selectedObjectTypes, minConfidence);
+            this.currentResults = results;
+            this.displayResults(results, false);
         } catch (error) {
             console.error('Search error:', error);
             this.showAlert('Search failed. Please try again.', 'error');
@@ -140,12 +151,23 @@ class ImageCatalog {
         this.showLoading();
 
         try {
-            // Simulate loading random images
-            await new Promise(resolve => setTimeout(resolve, 800));
+            // Try to get random images from backend by searching for common terms
+            const randomQueries = ['image', 'photo', 'picture'];
+            const randomQuery = randomQueries[Math.floor(Math.random() * randomQueries.length)];
 
-            const randomResults = this.generateRandomImages();
-            this.currentResults = randomResults;
-            this.displayResults(randomResults, true);
+            try {
+                const randomResults = await this.searchBackend(randomQuery, ['entire', 'objects'], null, 0.0);
+                // Shuffle and limit results
+                const shuffledResults = randomResults.sort(() => 0.5 - Math.random()).slice(0, 15);
+                this.currentResults = shuffledResults;
+                this.displayResults(shuffledResults, true);
+            } catch (backendError) {
+                console.warn('Backend not available, showing placeholder message:', backendError);
+                // If backend is not available, show a helpful message
+                this.currentResults = [];
+                this.showEmptyState();
+                this.showAlert('Backend not available. Please start the backend server to see images.', 'info');
+            }
         } catch (error) {
             console.error('Error loading random images:', error);
             this.showAlert('Failed to load random images', 'error');
@@ -153,97 +175,49 @@ class ImageCatalog {
         }
     }
 
-    generateRandomImages() {
-        const results = [];
-        const numResults = Math.floor(Math.random() * 15) + 10; // 10-25 random images
 
-        const categories = [
-            'nature', 'architecture', 'people', 'animals', 'food', 'technology',
-            'art', 'travel', 'sports', 'music', 'fashion', 'abstract'
-        ];
 
-        for (let i = 0; i < numResults; i++) {
-            const category = categories[Math.floor(Math.random() * categories.length)];
-            const isObject = Math.random() > 0.7;
-
-            results.push({
-                id: `random_${i}`,
-                url: `https://picsum.photos/300/200?random=${Date.now() + i}`,
-                type: isObject ? 'object' : 'entire',
-                confidence: isObject ? Math.random() * 0.4 + 0.6 : 1.0,
-                objectType: isObject ? this.getRandomObjectType() : null,
-                description: `Random ${category} image`,
-                dimensions: {
-                    width: 300 + Math.floor(Math.random() * 200),
-                    height: 200 + Math.floor(Math.random() * 150)
-                }
-            });
-        }
-
-        return results;
-    }
-
-    async simulateSearch(query) {
-        // Simulate API delay
-        await this.search(query);
-
-        // Generate mock results for demonstration
-        const mockResults = this.generateMockResults(query);
-        this.currentResults = mockResults;
-        this.displayResults(mockResults, false);
-    }
-
-    async search(query, resultTypes = ['entire', 'objects'], objectTypes = null, minConfidence = 0.25) {
-        // TODO: build filters
-        const results = await this.qdrantClient.search(
-            this.qdrantCollectionName,
-            {
-                query: {
-                    text: query,
-                    model: 'qdrant/clip-vit-b-32-vision',
-                },
-                using: 'clip-vit-b-32',
+    async searchBackend(query, resultTypes = ['entire', 'objects'], objectTypes = null, minConfidence = 0.25) {
+        // Make API request to backend
+        const response = await fetch(`/api/v1/search`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                query: query,
                 limit: 20,
-                with_vector: false,
-                with_payload: true,
-            }
-        );
-        console.debug(results);
-    }
+                min_confidence: minConfidence,
+                filter_by_class: objectTypes
+            })
+        });
 
-    generateMockResults(query) {
-        const results = [];
-        const numResults = Math.floor(Math.random() * 20) + 5; // 5-25 results
-
-        for (let i = 0; i < numResults; i++) {
-            const isObject = Math.random() > 0.6;
-            results.push({
-                id: `result_${i}`,
-                url: `https://picsum.photos/300/200?random=${i + Math.floor(Math.random() * 1000)}`,
-                type: isObject ? 'object' : 'entire',
-                confidence: isObject ? Math.random() * 0.5 + 0.5 : 1.0, // Objects have variable confidence
-                objectType: isObject ? this.getRandomObjectType() : null,
-                description: this.generateDescription(query, isObject),
-                dimensions: {
-                    width: 300 + Math.floor(Math.random() * 200),
-                    height: 200 + Math.floor(Math.random() * 150)
-                }
-            });
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.detail || `Search failed with status ${response.status}`);
         }
 
-        return results;
+        const searchResponse = await response.json();
+
+        // Transform backend results to frontend format
+        return searchResponse.results;
     }
 
-    getRandomObjectType() {
-        const types = ['person', 'car', 'cat', 'dog', 'bicycle', 'motorcycle', 'airplane', 'bus', 'train', 'truck'];
-        return types[Math.floor(Math.random() * types.length)];
-    }
-
-    generateDescription(query, isObject) {
-        if (isObject) {
-            return `Detected object matching "${query}"`;
+    generateDescription(payload, isObject) {
+        if (isObject && payload.class_name) {
+            const confidence = Math.round((payload.confidence || 0) * 100);
+            return `Detected ${payload.class_name} (${confidence}% confidence)`;
         }
-        return `Image containing "${query}"`;
+
+        if (payload.caption) {
+            return payload.caption;
+        }
+
+        if (payload.url) {
+            return `Image from ${new URL(payload.url).hostname}`;
+        }
+
+        return 'Image result';
     }
 
     displayResults(results, isRandom = false) {
@@ -281,7 +255,7 @@ class ImageCatalog {
             <figure class="aspect-square">
                 <img
                     src="${result.url}"
-                    alt="${result.description}"
+                    alt="${result.className}"
                     class="w-full h-full object-cover"
                     loading="lazy"
                 />
@@ -294,7 +268,6 @@ class ImageCatalog {
                     ${result.confidence < 1 ? `<div class="badge badge-outline badge-sm">${confidencePercent}%</div>` : ''}
                 </div>
                 ${result.objectType ? `<p class="text-xs text-base-content/70 capitalize">${result.objectType}</p>` : ''}
-                <p class="text-xs text-base-content/60 line-clamp-2">${result.description}</p>
             </div>
         `;
 
@@ -314,11 +287,10 @@ class ImageCatalog {
                     <button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2">✕</button>
                 </form>
                 <figure class="mb-4">
-                    <img src="${result.url}" alt="${result.description}" class="w-full rounded-lg" />
+                    <img src="${result.url}" alt="${result.className}" class="w-full rounded-lg" />
                 </figure>
                 <div class="space-y-2">
                     <h3 class="font-bold text-lg">${result.type === 'object' ? 'Detected Object' : 'Image'}</h3>
-                    <p class="text-base-content/70">${result.description}</p>
                     ${result.objectType ? `<p><strong>Object Type:</strong> ${result.objectType}</p>` : ''}
                     ${result.confidence < 1 ? `<p><strong>Confidence:</strong> ${Math.round(result.confidence * 100)}%</p>` : ''}
                     <p><strong>Dimensions:</strong> ${result.dimensions.width} × ${result.dimensions.height}</p>
@@ -359,6 +331,14 @@ class ImageCatalog {
     }
 
     applyFilters() {
+        // If there's a search query, re-run the search with new filters
+        const query = this.searchInput.value.trim();
+        if (query) {
+            this.performSearch();
+            return;
+        }
+
+        // If no search query, apply filters to current results (random images)
         if (this.currentResults.length === 0) return;
 
         const selectedResultTypes = Array.from(this.resultTypeCheckboxes)
@@ -465,7 +445,6 @@ class ImageCatalog {
         e.preventDefault();
 
         const url = this.modalImageUrlInput.value.trim();
-        const caption = this.modalImageCaptionInput.value.trim();
 
         if (!url) {
             this.showAlert('Please enter a valid image URL', 'error');
@@ -484,8 +463,7 @@ class ImageCatalog {
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
-                    url: url,
-                    caption: caption || null
+                    url: url
                 })
             });
 
@@ -496,7 +474,7 @@ class ImageCatalog {
 
             const result = await response.json();
 
-            // Show success message
+            // Show a success message
             this.showAlert(`Successfully added image with ${result.points_added} points!`, 'success');
 
             // Close modal
