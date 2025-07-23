@@ -1,10 +1,9 @@
-from fastapi import APIRouter, HTTPException, Query, Depends
+from fastapi import APIRouter, HTTPException, Depends
 from qdrant_client import QdrantClient, models
 from dotenv import load_dotenv
 import logging
-from typing import Optional
 
-from models.schemas import SearchResponse, SearchResult
+from models.schemas import SearchResponse, SearchResult, SearchRequest, Dimensionality
 from common.dependencies import get_qdrant_client, get_collection_name
 
 # Load environment variables
@@ -16,22 +15,15 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
-@router.get("/search", response_model=SearchResponse)
+@router.post("/search", response_model=SearchResponse)
 async def search_images(
-    query: str = Query(..., description="Search query text"),
-    limit: Optional[int] = Query(10, description="Maximum number of results"),
-    min_confidence: Optional[float] = Query(
-        0.0, description="Minimum confidence of the object detector"
-    ),
-    filter_by_class: Optional[str] = Query(
-        None, description="Filter by object class name"
-    ),
+    search_request: SearchRequest,
     client: QdrantClient = Depends(get_qdrant_client),
     collection_name: str = Depends(get_collection_name),
 ):
-    """Search for images using text query."""
+    """Search for images using a text query."""
     try:
-        # Check if collection exists
+        # Check if the collection exists
         if not client.collection_exists(collection_name=collection_name):
             raise HTTPException(
                 status_code=404, detail=f"Collection {collection_name} does not exist"
@@ -39,11 +31,11 @@ async def search_images(
 
         # Build filter conditions
         filter_conditions = []
-        if filter_by_class:
+        if search_request.filter_by_class:
             filter_conditions.append(
                 models.FieldCondition(
                     key="class_name",
-                    match=models.MatchValue(value=filter_by_class),
+                    match=models.MatchAny(any=search_request.filter_by_class),
                 )
             )
 
@@ -56,24 +48,37 @@ async def search_images(
         search_results = client.query_points(
             collection_name=collection_name,
             query=models.Document(
-                text=query,
+                text=search_request.query,
                 model="qdrant/clip-vit-b-32-text",
             ),
             using="clip-vit-b-32",
             query_filter=search_filter,
             with_payload=True,
-            limit=limit,
+            limit=search_request.limit,
         )
 
         # Format results
-        results = [
-            SearchResult(
-                id=str(result.id), score=result.score, payload=result.payload or {}
-            )
-            for result in search_results.points
-        ]
+        results = []
+        for point in search_results.points:
+            payload = point.payload or {}
+            result_type = "object" if "class_name" in payload else "entire"
+            confidence = payload.get("confidence", 1.0)
+            object_type = payload.get("class_name", None)
+            dimensions = payload.get("shape", {"width": 300, "height": 200})
 
-        return SearchResponse(results=results, total=len(results), query=query)
+            results.append(
+                SearchResult(
+                    id=str(point.id),
+                    score=point.score,
+                    url=payload.get("url", ""),  # noqa
+                    type=result_type,  # noqa
+                    confidence=confidence,
+                    object_type=object_type,
+                    dimensions=Dimensionality(**dimensions),
+                )
+            )
+
+        return SearchResponse(results=results, total=len(results), query=search_request.query)
 
     except HTTPException:
         raise

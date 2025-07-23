@@ -73,8 +73,8 @@ def setup_qdrant_collection():
             )
             client.create_payload_index(
                 collection_name=qdrant_collection_name,
-                field_name="caption",
-                field_schema=models.PayloadSchemaType.TEXT,
+                field_name="class_name",
+                field_schema=models.PayloadSchemaType.KEYWORD,
             )
             logger.info("Payload indexes created successfully.")
             return True

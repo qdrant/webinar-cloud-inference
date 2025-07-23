@@ -1,14 +1,25 @@
 from pydantic import BaseModel, HttpUrl
-from typing import Optional, List, Dict, Any
+from typing import Optional, List, Dict, Any, Literal
 from uuid import UUID
 
 
+ResultType = Literal["entire", "object"]
+
+class Dimensionality(BaseModel):
+    width: int
+    height: int
+
+
 class SearchResult(BaseModel):
-    """Individual search result."""
+    """Individual search result, compatible with frontend."""
 
     id: str
     score: float
-    payload: Dict[str, Any]
+    url: HttpUrl
+    type: ResultType
+    confidence: Optional[float]
+    object_type: Optional[str]
+    dimensions: Dimensionality
 
 
 class SearchRequest(BaseModel):
@@ -16,8 +27,8 @@ class SearchRequest(BaseModel):
 
     query: str
     limit: Optional[int] = 10
-    score_threshold: Optional[float] = 0.0
-    filter_by_class: Optional[str] = None
+    min_confidence: Optional[float] = None
+    filter_by_class: Optional[list[str]] = None
 
 
 class SearchResponse(BaseModel):
@@ -32,7 +43,6 @@ class IngestRequest(BaseModel):
     """Request model for image ingestion."""
 
     url: HttpUrl
-    caption: Optional[str] = None
 
 
 class IngestResponse(BaseModel):

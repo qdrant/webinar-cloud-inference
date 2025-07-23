@@ -89,8 +89,7 @@ async def ingest_image(
                         "shape": {
                             "width": image.shape[1],
                             "height": image.shape[0],
-                        },
-                        "caption": request.caption,
+                        }
                     },
                 )
             )
@@ -125,7 +124,6 @@ async def ingest_image(
                                 "width": image.shape[1],
                                 "height": image.shape[0],
                             },
-                            "caption": request.caption,
                             "class_name": class_name,
                             "confidence": confidence.item(),
                             "xyxy": xyxy.round().astype(int).tolist(),
