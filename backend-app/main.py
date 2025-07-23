@@ -1,13 +1,12 @@
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
-from os import environ
 import logging
 
 from api.search import router as search_router
 from api.ingest import router as ingest_router
-from setup import setup_qdrant_collection
+from common.setup import setup_qdrant_collection
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)

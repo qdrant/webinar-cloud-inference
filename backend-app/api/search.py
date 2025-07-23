@@ -1,12 +1,11 @@
 from fastapi import APIRouter, HTTPException, Query, Depends
 from qdrant_client import QdrantClient, models
-from qdrant_client.http.exceptions import UnexpectedResponse
 from dotenv import load_dotenv
 import logging
 from typing import Optional
 
-from models.schemas import SearchRequest, SearchResponse, SearchResult
-from dependencies import get_qdrant_client, get_collection_name
+from models.schemas import SearchResponse, SearchResult
+from common.dependencies import get_qdrant_client, get_collection_name
 
 # Load environment variables
 load_dotenv()
@@ -21,8 +20,8 @@ router = APIRouter()
 async def search_images(
     query: str = Query(..., description="Search query text"),
     limit: Optional[int] = Query(10, description="Maximum number of results"),
-    score_threshold: Optional[float] = Query(
-        0.0, description="Minimum score threshold"
+    min_confidence: Optional[float] = Query(
+        0.0, description="Minimum confidence of the object detector"
     ),
     filter_by_class: Optional[str] = Query(
         None, description="Filter by object class name"
@@ -54,12 +53,16 @@ async def search_images(
             search_filter = models.Filter(must=filter_conditions)
 
         # Perform search
-        search_results = client.search(
+        search_results = client.query_points(
             collection_name=collection_name,
-            query_text=query,
+            query=models.Document(
+                text=query,
+                model="qdrant/clip-vit-b-32-text",
+            ),
+            using="clip-vit-b-32",
             query_filter=search_filter,
+            with_payload=True,
             limit=limit,
-            score_threshold=score_threshold,
         )
 
         # Format results
@@ -67,7 +70,7 @@ async def search_images(
             SearchResult(
                 id=str(result.id), score=result.score, payload=result.payload or {}
             )
-            for result in search_results
+            for result in search_results.points
         ]
 
         return SearchResponse(results=results, total=len(results), query=query)

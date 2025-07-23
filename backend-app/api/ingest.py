@@ -13,7 +13,7 @@ from supervision.utils.image import crop_image
 import supervision as sv
 
 from models.schemas import IngestRequest, IngestResponse
-from dependencies import get_qdrant_client, get_collection_name
+from common.dependencies import get_qdrant_client, get_collection_name
 
 # Load environment variables
 load_dotenv()
