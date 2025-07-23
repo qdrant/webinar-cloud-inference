@@ -173,12 +173,30 @@ class ImageCatalog {
 
     async simulateSearch(query) {
         // Simulate API delay
-        await new Promise(resolve => setTimeout(resolve, 1500));
+        await this.search(query);
 
         // Generate mock results for demonstration
         const mockResults = this.generateMockResults(query);
         this.currentResults = mockResults;
         this.displayResults(mockResults, false);
+    }
+
+    async search(query, resultTypes = ['entire', 'objects'], objectTypes = null, minConfidence = 0.25) {
+        // TODO: build filters
+        const results = await this.qdrantClient.search(
+            this.qdrantCollectionName,
+            {
+                query: {
+                    text: query,
+                    model: 'qdrant/clip-vit-b-32-vision',
+                },
+                using: 'clip-vit-b-32',
+                limit: 20,
+                with_vector: false,
+                with_payload: true,
+            }
+        );
+        console.debug(results);
     }
 
     generateMockResults(query) {
@@ -425,7 +443,7 @@ class ImageCatalog {
 let imageCatalog;
 document.addEventListener('DOMContentLoaded', () => {
     imageCatalog = new ImageCatalog();
-});
 
-// Make imageCatalog globally available for the HTML onclick handler
-window.imageCatalog = imageCatalog;
+    // Make imageCatalog globally available for the HTML onclick handler
+    window.imageCatalog = imageCatalog;
+});

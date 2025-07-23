@@ -11,6 +11,15 @@ class SearchResult(BaseModel):
     payload: Dict[str, Any]
 
 
+class SearchRequest(BaseModel):
+    """Request model for search endpoint."""
+
+    query: str
+    limit: Optional[int] = 10
+    score_threshold: Optional[float] = 0.0
+    filter_by_class: Optional[str] = None
+
+
 class SearchResponse(BaseModel):
     """Response model for search endpoint."""
 

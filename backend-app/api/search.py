@@ -5,7 +5,7 @@ from dotenv import load_dotenv
 import logging
 from typing import Optional
 
-from models.schemas import SearchResponse, SearchResult
+from models.schemas import SearchRequest, SearchResponse, SearchResult
 from dependencies import get_qdrant_client, get_collection_name
 
 # Load environment variables

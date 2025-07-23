@@ -12,9 +12,7 @@
     "@tailwindcss/browser": "^4.1.11",
     "daisyui": "^5.0.46",
     "tailwindcss": "^4.1.11",
-    "vite": "^7.0.4"
-  },
-  "dependencies": {
+    "vite": "^7.0.4",
     "@tailwindcss/vite": "^4.1.11"
   }
 }

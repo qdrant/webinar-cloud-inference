@@ -51,13 +51,3 @@ async def get_collection_name() -> str:
         )
 
     return collection_name
-
-
-async def get_collection_name_optional() -> str | None:
-    """
-    FastAPI dependency to get Qdrant collection name (optional for health checks).
-
-    Returns:
-        str | None: Collection name from environment variables or None if not configured
-    """
-    return environ.get("QDRANT_COLLECTION_NAME")

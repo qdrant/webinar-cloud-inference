@@ -69,10 +69,11 @@ app.include_router(ingest_router, prefix="/api/v1", tags=["ingest"])
 
 @app.get("/")
 async def root():
-    """Root endpoint with basic API information."""
+    """Root endpoint with basic API information and health status."""
     return {
         "message": "Webinar Cloud Inference API",
         "version": "0.1.0",
+        "status": "healthy",
         "docs": "/docs",
     }
 
