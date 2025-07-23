@@ -66,6 +66,16 @@
                         </button>
                     </div>
                 </div>
+
+                <!-- Add Image Button -->
+                <div class="mb-6">
+                    <button id="addImageBtn" class="btn btn-primary btn-sm">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                        </svg>
+                        Add Image
+                    </button>
+                </div>
             </div>
         </div>
     </div>
@@ -237,6 +247,51 @@
             </p>
         </aside>
     </footer>
+
+    <!-- Add Image Modal -->
+    <dialog id="addImageModal" class="modal">
+        <div class="modal-box">
+            <form method="dialog">
+                <button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2">✕</button>
+            </form>
+            <h3 class="font-bold text-lg mb-4">Add New Image</h3>
+            <form id="addImageForm" class="space-y-4">
+                <div class="form-control">
+                    <label class="label">
+                        <span class="label-text">Image URL *</span>
+                    </label>
+                    <input
+                        type="url"
+                        id="modalImageUrlInput"
+                        class="input input-bordered w-full"
+                        placeholder="https://example.com/image.jpg"
+                        required
+                    />
+                </div>
+                <div class="form-control">
+                    <label class="label">
+                        <span class="label-text">Caption (optional)</span>
+                    </label>
+                    <textarea
+                        id="modalImageCaptionInput"
+                        class="textarea textarea-bordered w-full"
+                        placeholder="Describe the image..."
+                        rows="3"
+                    ></textarea>
+                </div>
+                <div class="modal-action">
+                    <button type="button" class="btn btn-ghost" onclick="document.getElementById('addImageModal').close()">Cancel</button>
+                    <button type="submit" id="modalIngestBtn" class="btn btn-primary">
+                        <span class="loading loading-spinner loading-sm hidden"></span>
+                        <span class="button-text">Add Image</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+        <form method="dialog" class="modal-backdrop">
+            <button>close</button>
+        </form>
+    </dialog>
 
     <!-- JavaScript -->
     <script type="module" src="/src/main.js"></script>

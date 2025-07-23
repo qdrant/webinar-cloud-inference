@@ -19,6 +19,14 @@ class ImageCatalog {
         this.objectTypeButton = document.getElementById('objectTypeButton');
         this.objectTypeLabel = document.getElementById('objectTypeLabel');
 
+        // Modal elements
+        this.addImageBtn = document.getElementById('addImageBtn');
+        this.addImageModal = document.getElementById('addImageModal');
+        this.addImageForm = document.getElementById('addImageForm');
+        this.modalImageUrlInput = document.getElementById('modalImageUrlInput');
+        this.modalImageCaptionInput = document.getElementById('modalImageCaptionInput');
+        this.modalIngestBtn = document.getElementById('modalIngestBtn');
+
         this.currentResults = [];
         this.isLoading = false;
 
@@ -69,6 +77,10 @@ class ImageCatalog {
                 this.applyFilters();
             });
         });
+
+        // Add Image modal functionality
+        this.addImageBtn.addEventListener('click', () => this.openAddImageModal());
+        this.addImageForm.addEventListener('submit', (e) => this.handleImageSubmission(e));
     }
 
     async performSearch() {
@@ -436,6 +448,72 @@ class ImageCatalog {
                 document.body.removeChild(alert);
             }
         }, 3000);
+    }
+
+    openAddImageModal() {
+        // Reset form
+        this.addImageForm.reset();
+        this.modalIngestBtn.disabled = false;
+        this.modalIngestBtn.querySelector('.loading').classList.add('hidden');
+        this.modalIngestBtn.querySelector('.button-text').textContent = 'Add Image';
+
+        // Show modal
+        this.addImageModal.showModal();
+    }
+
+    async handleImageSubmission(e) {
+        e.preventDefault();
+
+        const url = this.modalImageUrlInput.value.trim();
+        const caption = this.modalImageCaptionInput.value.trim();
+
+        if (!url) {
+            this.showAlert('Please enter a valid image URL', 'error');
+            return;
+        }
+
+        // Show loading state
+        this.modalIngestBtn.disabled = true;
+        this.modalIngestBtn.querySelector('.loading').classList.remove('hidden');
+        this.modalIngestBtn.querySelector('.button-text').textContent = 'Adding...';
+
+        try {
+            const response = await fetch('/api/v1/ingest', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    url: url,
+                    caption: caption || null
+                })
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.detail || 'Failed to add image');
+            }
+
+            const result = await response.json();
+
+            // Show success message
+            this.showAlert(`Successfully added image with ${result.points_added} points!`, 'success');
+
+            // Close modal
+            this.addImageModal.close();
+
+            // Optionally refresh the view to show the new image
+            // You could add logic here to refresh the current view
+
+        } catch (error) {
+            console.error('Image ingestion error:', error);
+            this.showAlert(error.message || 'Failed to add image. Please try again.', 'error');
+        } finally {
+            // Reset button state
+            this.modalIngestBtn.disabled = false;
+            this.modalIngestBtn.querySelector('.loading').classList.add('hidden');
+            this.modalIngestBtn.querySelector('.button-text').textContent = 'Add Image';
+        }
     }
 }
 
