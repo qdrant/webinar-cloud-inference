@@ -16,6 +16,7 @@ class ImageCatalog {
         this.confidenceValue = document.getElementById('confidenceValue');
         this.objectTypeCheckboxes = document.querySelectorAll('input[name="objectType"]');
         this.objectTypeLabel = document.getElementById('objectTypeLabel');
+        this.objectTypeDropdown = document.querySelector('.dropdown-content.menu');
 
         // Modal elements
         this.addImageBtn = document.getElementById('addImageBtn');
@@ -28,7 +29,11 @@ class ImageCatalog {
         this.updateObjectTypeLabel();
         this.updateConfidenceRange();
         this.toggleClearButton();
-        this.performSearch();
+
+        // Load object types from backend and then perform initial search
+        this.loadObjectTypes().then(() => {
+            this.performSearch();
+        });
     }
 
     initializeEventListeners() {
@@ -257,6 +262,56 @@ class ImageCatalog {
         } else {
             this.objectTypeLabel.textContent = `${selectedTypes.length} types selected`;
         }
+    }
+
+    async loadObjectTypes() {
+        try {
+            const response = await fetch('/api/v1/search/object_types');
+            if (!response.ok) {
+                throw new Error(`Failed to fetch object types: ${response.status}`);
+            }
+
+            const data = await response.json();
+            this.populateObjectTypeFilter(data.values);
+        } catch (error) {
+            console.error('Failed to load object types:', error);
+            // If loading fails, keep the existing hardcoded options
+        }
+    }
+
+    populateObjectTypeFilter(objectTypes) {
+        // Clear existing checkboxes
+        this.objectTypeDropdown.innerHTML = '';
+
+        // Add new checkboxes based on backend data
+        objectTypes.forEach(objectType => {
+            const label = document.createElement('label');
+            label.className = 'label cursor-pointer';
+
+            const span = document.createElement('span');
+            span.className = 'label-text';
+            span.textContent = `${objectType.value} (${objectType.count})`;
+
+            const input = document.createElement('input');
+            input.type = 'checkbox';
+            input.className = 'checkbox checkbox-sm';
+            input.value = objectType.value;
+            input.name = 'objectType';
+
+            // Add event listener for the new checkbox
+            input.addEventListener('change', () => {
+                this.updateObjectTypeLabel();
+                this.performSearch();
+            });
+
+            label.appendChild(span);
+            label.appendChild(input);
+            this.objectTypeDropdown.appendChild(label);
+        });
+
+        // Update the reference to checkboxes
+        this.objectTypeCheckboxes = document.querySelectorAll('input[name="objectType"]');
+        this.updateObjectTypeLabel();
     }
 
     showLoading() {
