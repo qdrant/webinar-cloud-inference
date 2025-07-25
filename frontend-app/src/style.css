@@ -131,3 +131,21 @@
 .dropdown-content .label:hover {
     background-color: oklch(var(--b2));
 }
+
+/* Range slider alignment fix */
+.range-container {
+    position: relative;
+}
+
+.range-container .range {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+}
+
+.range-container .range-ticks {
+    display: flex;
+    justify-content: space-between;
+    padding: 0 0.5rem; /* Adjusted to better match DaisyUI range thumb positioning */
+    margin-top: 0.5rem;
+}

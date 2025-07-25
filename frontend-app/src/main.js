@@ -25,6 +25,11 @@ class ImageCatalog {
         this.modalImageUrlInput = document.getElementById('modalImageUrlInput');
         this.modalIngestBtn = document.getElementById('modalIngestBtn');
 
+        // State management for preventing API loops
+        this.isLoading = false;
+        this.searchTimeout = null;
+        this.lastSearchParams = null;
+
         this.initializeEventListeners();
         this.updateObjectTypeLabel();
         this.updateConfidenceRange();
@@ -61,14 +66,14 @@ class ImageCatalog {
             });
         });
 
-        // Confidence range slider
+        // Confidence range slider - use debounced search
         this.confidenceMin.addEventListener('input', () => this.updateConfidenceRange());
 
-        // Object type multi-select
+        // Object type multi-select - use debounced search
         this.objectTypeCheckboxes.forEach(checkbox => {
             checkbox.addEventListener('change', () => {
                 this.updateObjectTypeLabel();
-                this.performSearch();
+                this.debouncedSearch();
             });
         });
 
@@ -77,18 +82,50 @@ class ImageCatalog {
         this.addImageForm.addEventListener('submit', (e) => this.handleImageSubmission(e));
     }
 
+    // Debounced search function to prevent API loops
+    debouncedSearch() {
+        // Clear any existing timeout
+        if (this.searchTimeout) {
+            clearTimeout(this.searchTimeout);
+        }
+
+        // Set a new timeout to perform search after 300ms of inactivity
+        this.searchTimeout = setTimeout(() => {
+            this.performSearch();
+        }, 300);
+    }
+
     async performSearch() {
+        // Prevent multiple simultaneous searches
+        if (this.isLoading) {
+            return;
+        }
+
         const query = this.searchInput.value.trim();
 
+        // Get current filter values
+        const selectedObjectTypes = Array.from(this.objectTypeCheckboxes)
+            .filter(cb => cb.checked)
+            .map(cb => cb.value);
+        const minConfidence = parseInt(this.confidenceMin.value) / 100;
+
+        // Create search parameters object for comparison
+        const currentSearchParams = {
+            query,
+            selectedObjectTypes: selectedObjectTypes.sort(),
+            minConfidence
+        };
+
+        // Check if search parameters have actually changed
+        if (this.lastSearchParams &&
+            JSON.stringify(currentSearchParams) === JSON.stringify(this.lastSearchParams)) {
+            return; // Skip search if parameters haven't changed
+        }
+
+        this.lastSearchParams = currentSearchParams;
         this.showLoading();
 
         try {
-            // Get current filter values
-            const selectedObjectTypes = Array.from(this.objectTypeCheckboxes)
-                .filter(cb => cb.checked)
-                .map(cb => cb.value);
-            const minConfidence = parseInt(this.confidenceMin.value) / 100;
-
             // Call the actual backend search API
             const results = await this.searchBackend(query, selectedObjectTypes, minConfidence);
             this.currentResults = results;
@@ -247,7 +284,7 @@ class ImageCatalog {
     updateConfidenceRange() {
         const minVal = parseInt(this.confidenceMin.value);
         this.confidenceValue.textContent = `${minVal}%+`;
-        this.performSearch();
+        this.debouncedSearch();
     }
 
     updateObjectTypeLabel() {
@@ -301,7 +338,7 @@ class ImageCatalog {
             // Add event listener for the new checkbox
             input.addEventListener('change', () => {
                 this.updateObjectTypeLabel();
-                this.performSearch();
+                this.debouncedSearch();
             });
 
             label.appendChild(span);
