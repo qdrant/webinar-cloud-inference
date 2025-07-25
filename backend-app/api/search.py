@@ -3,7 +3,7 @@ from qdrant_client import QdrantClient, models
 from dotenv import load_dotenv
 import logging
 
-from models.schemas import SearchResponse, SearchResult, SearchRequest, Dimensionality
+from models.schemas import SearchResponse, SearchResult, SearchRequest, Dimensionality, FacetResponse, FacetValue
 from common.dependencies import get_qdrant_client, get_collection_name
 
 # Load environment variables
@@ -116,3 +116,46 @@ async def search_images(
     except Exception as e:
         logger.error(f"Search failed: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Search failed: {str(e)}")
+
+
+@router.get("/search/object_types", response_model=FacetResponse)
+async def get_object_types(
+    client: QdrantClient = Depends(get_qdrant_client),
+    collection_name: str = Depends(get_collection_name),
+):
+    """Get facet counts for the class_name field."""
+    try:
+        # Check if the collection exists
+        if not client.collection_exists(collection_name=collection_name):
+            raise HTTPException(
+                status_code=404, detail=f"Collection {collection_name} does not exist"
+            )
+
+        # Get facet counts for the class_name field
+        facet_result = client.facet(
+            collection_name=collection_name,
+            key="class_name",
+            limit=1000,  # Very high value to capture all at once
+        )
+
+        # Format the facet results
+        facet_values = []
+        for facet_value in facet_result.hits:
+            facet_values.append(
+                FacetValue(
+                    value=str(facet_value.value),
+                    count=facet_value.count
+                )
+            )
+
+        return FacetResponse(
+            field="class_name",
+            values=facet_values,
+            total_values=len(facet_values)
+        )
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Facet retrieval failed: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Facet retrieval failed: {str(e)}")

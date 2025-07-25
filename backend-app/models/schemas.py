@@ -53,6 +53,21 @@ class IngestResponse(BaseModel):
     url: str
 
 
+class FacetValue(BaseModel):
+    """Individual facet value with count."""
+
+    value: str
+    count: int
+
+
+class FacetResponse(BaseModel):
+    """Response model for facet endpoint."""
+
+    field: str
+    values: List[FacetValue]
+    total_values: int
+
+
 class ErrorResponse(BaseModel):
     """Error response model."""
 
