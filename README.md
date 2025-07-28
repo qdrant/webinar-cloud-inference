@@ -1,23 +1,40 @@
+---
+title: Webinar Cloud Inference
+emoji: 👁
+colorFrom: gray
+colorTo: yellow
+sdk: docker
+pinned: false
+license: apache-2.0
+---
+
 # webinar-cloud-inference
 
-This repository contains materials from the hands-on webinar "How to Build a Multimodal Search Stack with One API". It implements a personal image catalog that can be searched by image or text, with additional object detection capabilities.
+This repository contains materials from the hands-on webinar "How to Build a Multimodal Search Stack with One API". It 
+implements a personal image catalog that can be searched by image or text, with additional object detection capabilities.
 
 ## Software Stack
 
-The project is built using Python and JavaScript, integrating with external services through their APIs. **The multimodal search capabilities are implemented using [Qdrant Cloud Inference](https://cloud.qdrant.io/), with [FastAPI](https://fastapi.tiangolo.com/) serving as the backend API and a modern frontend built with [Vite](https://vitejs.dev/) and [DaisyUI](https://daisyui.com/).**
+The project is built using Python and JavaScript, integrating with external services through their APIs. **The 
+multimodal search capabilities are implemented using [Qdrant Cloud Inference](https://cloud.qdrant.io/), with 
+[FastAPI](https://fastapi.tiangolo.com/) serving as the backend API and a modern frontend built with 
+[Vite](https://vitejs.dev/) and [DaisyUI](https://daisyui.com/).**
 
 ## Prerequisites
 
-**This project requires [Qdrant Cloud](https://cloud.qdrant.io/) as it uses Cloud Inference features that are not available in local Qdrant instances.**
+**This project requires [Qdrant Cloud](https://cloud.qdrant.io/) as it uses Cloud Inference features that are not available in local Qdrant 
+instances.**
 
 You'll need to sign up for a free account on [Qdrant Cloud](https://cloud.qdrant.io/) to get:
 - A cluster URL to connect to your instance
 - An API key for authentication
 - Access to Cloud Inference capabilities
 
-You'll need Python 3.10 or higher installed, and we recommend using [uv](https://docs.astral.sh/uv/) for dependency management. For the frontend, you'll need Node.js 18 or higher.
+You'll need Python 3.10 or higher installed, and we recommend using [uv](https://docs.astral.sh/uv/) for dependency management. For the 
+frontend, you'll need Node.js 18 or higher.
 
-Since we'll be working with cloud inference, no GPU access is required. Install all necessary libraries with a single command:
+Since we'll be working with cloud inference, no GPU access is required. Install all necessary libraries with a single 
+command:
 
 ```shell
 # Backend dependencies
@@ -34,7 +51,8 @@ The project uses different models for different tasks, specifically:
 - **CLIP** for vision-language embeddings
 - **Qdrant Cloud Inference** for vector operations
 
-**While you can swap these models with alternatives in the code, we cannot guarantee the system will maintain the same performance level.**
+**While you can swap these models with alternatives in the code, we cannot guarantee the system will maintain the same 
+performance level.**
 
 ### Configuration
 
@@ -57,7 +75,8 @@ Since this project uses Cloud Inference features, you must use Qdrant Cloud. Aft
 2. Note your cluster URL and API key
 3. Use these credentials in your `.env` file
 
-The Cloud Inference feature allows creating vectors from raw data by sending it directly to the Qdrant cloud instance, eliminating the need for local model inference.
+The Cloud Inference feature allows creating vectors from raw data by sending it directly to the Qdrant cloud instance, 
+eliminating the need for local model inference.
 
 ## Usage
 
@@ -141,7 +160,8 @@ Open http://localhost:5173 (or the port shown by Vite) and use the web interface
 
 ## Docker Deployment
 
-The project uses a unified Docker container that combines both the backend API and frontend application. This simplifies deployment and reduces resource usage.
+The project uses a unified Docker container that combines both the backend API and frontend application. This simplifies 
+deployment and reduces resource usage.
 
 ### Quick Start with Docker
 
@@ -183,4 +203,5 @@ QDRANT_COLLECTION_NAME=your_collection_name
 ```
 
 
-For a detailed explanation of the system and its components, refer to the webinar recording and the source code in this repository.
+For a detailed explanation of the system and its components, refer to the webinar recording and the source code in this 
+repository.
