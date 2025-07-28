@@ -21,6 +21,9 @@ load_dotenv()
 # Configure logging
 logger = logging.getLogger(__name__)
 
+# Load the YOLO model
+model = YOLO("yolov8n.pt")
+
 router = APIRouter()
 
 
@@ -94,8 +97,7 @@ async def ingest_image(
                 )
             )
 
-            # Load the YOLO model and detect objects
-            model = YOLO("yolov8n.pt")
+            # Detect the object with the YOLO model
             results = model(image, conf=0.5)
             detections = sv.Detections.from_ultralytics(results[0])
 
