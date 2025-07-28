@@ -36,6 +36,9 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 # Copy backend application code
 COPY backend-app/ ./
 
+# Download YOLOv8n model during build
+RUN python -c "from ultralytics import YOLO; YOLO('yolov8n.pt')"
+
 # Sync the project (non-editable for production)
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --no-editable
@@ -69,18 +72,23 @@ COPY --from=backend-builder --chown=app:app /app/main.py /app/
 COPY --from=backend-builder --chown=app:app /app/api/ /app/api/
 COPY --from=backend-builder --chown=app:app /app/common/ /app/common/
 COPY --from=backend-builder --chown=app:app /app/models/ /app/models/
-COPY --from=backend-builder --chown=app:app /app/yolov8n.pt /app/
+
+# Copy the downloaded YOLOv8n model from builder stage
+COPY --from=backend-builder --chown=app:app /root/.cache/ultralytics /home/app/.cache/ultralytics
 
 # Copy built frontend assets from frontend-builder stage
 COPY --from=frontend-builder /app/frontend/dist ./static
 
 # Create a non-root user
 RUN useradd --create-home --shell /bin/bash app && \
-    chown -R app:app /app
+    mkdir -p /home/app/.cache/ultralytics && \
+    chown -R app:app /app && \
+    chown -R app:app /home/app/.cache
 
 # Set up the virtual environment path
 ENV VIRTUAL_ENV=/app/.venv
 ENV PATH="/app/.venv/bin:$PATH"
+ENV ULTRAALYTICS_CACHE_DIR="/home/app/.cache/ultralytics"
 
 USER app
 
