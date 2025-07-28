@@ -222,15 +222,18 @@ class ImageCatalog {
 
     createResultCard(result) {
         const card = document.createElement('div');
-        card.className = 'card bg-base-100 shadow-md hover:shadow-lg transition-shadow cursor-pointer';
+        card.className = 'card bg-base-100 shadow-md hover:shadow-lg transition-shadow cursor-pointer h-full flex flex-col';
 
         const confidencePercent = Math.round(result.confidence * 100);
         const badgeColor = result.type === 'object' ? 'badge-secondary' : 'badge-primary';
 
+        // Fixed height for consistent image heights
+        const fixedHeight = 200; // Fixed height in pixels
+
         // Create image element with clipping for objects
         let imageElement;
         if (result.type === 'object' && result.bounding_box) {
-            // For objects, create a clipped image using CSS
+            // For objects, show full image as background with clipped object overlay
             const { x1, y1, x2, y2 } = result.bounding_box;
             const { width, height } = result.dimensions;
             
@@ -241,33 +244,44 @@ class ImageCatalog {
             const bottomPercent = ((height - y2) / height) * 100;
             
             imageElement = `
-                <div class="relative w-full h-full overflow-hidden">
+                <div class="relative overflow-hidden" style="height: ${fixedHeight}px;">
+                    <!-- Background image (semi-transparent) -->
                     <img
                         src="${result.url}"
-                        alt="${result.object_type || 'Object'}"
-                        class="w-full h-full object-cover"
-                        style="object-position: ${leftPercent}% ${topPercent}%; clip-path: inset(${topPercent}% ${rightPercent}% ${bottomPercent}% ${leftPercent}%);"
+                        alt="Background"
+                        class="w-full h-full object-cover opacity-30"
                         loading="lazy"
                     />
+                    <!-- Clipped object overlay -->
+                    <div class="absolute inset-0">
+                        <img
+                            src="${result.url}"
+                            alt="${result.object_type || 'Object'}"
+                            class="w-full h-full object-cover border-2 border-primary"
+                            style="object-position: ${leftPercent}% ${topPercent}%; clip-path: inset(${topPercent}% ${rightPercent}% ${bottomPercent}% ${leftPercent}%);"
+                            loading="lazy"
+                        />
+                    </div>
                 </div>
             `;
         } else {
-            // For entire images, use normal display
+            // For entire images, use fixed height with aspect ratio preserved
             imageElement = `
                 <img
                     src="${result.url}"
                     alt="${result.object_type || 'Image'}"
-                    class="w-full h-full object-cover"
+                    class="h-full object-contain"
+                    style="height: ${fixedHeight}px; width: auto;"
                     loading="lazy"
                 />
             `;
         }
 
         card.innerHTML = `
-            <figure class="aspect-square">
+            <figure class="flex justify-center" style="height: ${fixedHeight}px;">
                 ${imageElement}
             </figure>
-            <div class="card-body p-3">
+            <div class="card-body p-3 flex-grow">
                 <div class="flex justify-between items-start mb-2">
                     <div class="badge ${badgeColor} badge-sm">
                         ${result.type === 'object' ? 'Object' : 'Image'}
@@ -303,28 +317,28 @@ class ImageCatalog {
             const bottomPercent = ((height - y2) / height) * 100;
             
             modalImageElement = `
-                <div class="relative w-full max-w-md mx-auto">
+                <div class="relative w-full max-w-md mx-auto max-h-[80vh] overflow-hidden">
                     <!-- Background image (semi-transparent) -->
                     <img 
                         src="${result.url}" 
                         alt="Background" 
-                        class="w-full h-auto rounded-lg opacity-30"
+                        class="w-full h-auto rounded-lg opacity-30 max-h-[80vh] object-contain"
                     />
                     <!-- Clipped object overlay -->
                     <div class="absolute inset-0">
                         <img
                             src="${result.url}"
                             alt="${result.object_type || 'Object'}"
-                            class="w-full h-auto object-cover rounded-lg border border-primary"
+                            class="w-full h-auto object-cover rounded-lg border border-primary max-h-[80vh]"
                             style="object-position: ${leftPercent}% ${topPercent}%; clip-path: inset(${topPercent}% ${rightPercent}% ${bottomPercent}% ${leftPercent}%);"
                         />
                     </div>
                 </div>
             `;
         } else {
-            // For entire images, show normal image
+            // For entire images, show normal image with height constraint
             modalImageElement = `
-                <img src="${result.url}" alt="${result.object_type || 'Image'}" class="w-full rounded-lg" />
+                <img src="${result.url}" alt="${result.object_type || 'Image'}" class="w-full rounded-lg max-h-[80vh] object-contain" />
             `;
         }
         
