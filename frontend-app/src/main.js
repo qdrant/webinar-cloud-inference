@@ -227,14 +227,45 @@ class ImageCatalog {
         const confidencePercent = Math.round(result.confidence * 100);
         const badgeColor = result.type === 'object' ? 'badge-secondary' : 'badge-primary';
 
-        card.innerHTML = `
-            <figure class="aspect-square">
+        // Create image element with clipping for objects
+        let imageElement;
+        if (result.type === 'object' && result.bounding_box) {
+            // For objects, create a clipped image using CSS
+            const { x1, y1, x2, y2 } = result.bounding_box;
+            const { width, height } = result.dimensions;
+            
+            // Calculate percentages for CSS object-position
+            const leftPercent = (x1 / width) * 100;
+            const topPercent = (y1 / height) * 100;
+            const rightPercent = ((width - x2) / width) * 100;
+            const bottomPercent = ((height - y2) / height) * 100;
+            
+            imageElement = `
+                <div class="relative w-full h-full overflow-hidden">
+                    <img
+                        src="${result.url}"
+                        alt="${result.object_type || 'Object'}"
+                        class="w-full h-full object-cover"
+                        style="object-position: ${leftPercent}% ${topPercent}%; clip-path: inset(${topPercent}% ${rightPercent}% ${bottomPercent}% ${leftPercent}%);"
+                        loading="lazy"
+                    />
+                </div>
+            `;
+        } else {
+            // For entire images, use normal display
+            imageElement = `
                 <img
                     src="${result.url}"
-                    alt="${result.className}"
+                    alt="${result.object_type || 'Image'}"
                     class="w-full h-full object-cover"
                     loading="lazy"
                 />
+            `;
+        }
+
+        card.innerHTML = `
+            <figure class="aspect-square">
+                ${imageElement}
             </figure>
             <div class="card-body p-3">
                 <div class="flex justify-between items-start mb-2">
@@ -257,19 +288,61 @@ class ImageCatalog {
         // Create and show modal with image details
         const modal = document.createElement('dialog');
         modal.className = 'modal';
+        
+        // Create image element for modal
+        let modalImageElement;
+        if (result.type === 'object' && result.bounding_box) {
+            // For objects, show single image with full image as background and clipped object overlaid
+            const { x1, y1, x2, y2 } = result.bounding_box;
+            const { width, height } = result.dimensions;
+            
+            // Calculate percentages for CSS
+            const leftPercent = (x1 / width) * 100;
+            const topPercent = (y1 / height) * 100;
+            const rightPercent = ((width - x2) / width) * 100;
+            const bottomPercent = ((height - y2) / height) * 100;
+            
+            modalImageElement = `
+                <div class="relative w-full max-w-md mx-auto">
+                    <!-- Background image (semi-transparent) -->
+                    <img 
+                        src="${result.url}" 
+                        alt="Background" 
+                        class="w-full h-auto rounded-lg opacity-30"
+                    />
+                    <!-- Clipped object overlay -->
+                    <div class="absolute inset-0">
+                        <img
+                            src="${result.url}"
+                            alt="${result.object_type || 'Object'}"
+                            class="w-full h-auto object-cover rounded-lg border border-primary"
+                            style="object-position: ${leftPercent}% ${topPercent}%; clip-path: inset(${topPercent}% ${rightPercent}% ${bottomPercent}% ${leftPercent}%);"
+                        />
+                    </div>
+                </div>
+            `;
+        } else {
+            // For entire images, show normal image
+            modalImageElement = `
+                <img src="${result.url}" alt="${result.object_type || 'Image'}" class="w-full rounded-lg" />
+            `;
+        }
+        
         modal.innerHTML = `
             <div class="modal-box max-w-4xl">
                 <form method="dialog">
                     <button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2">✕</button>
                 </form>
                 <figure class="mb-4">
-                    <img src="${result.url}" alt="${result.className}" class="w-full rounded-lg" />
+                    ${modalImageElement}
                 </figure>
                 <div class="space-y-2">
                     <h3 class="font-bold text-lg">${result.type === 'object' ? 'Detected Object' : 'Image'}</h3>
                     ${result.object_type ? `<p><strong>Object Type:</strong> ${result.object_type}</p>` : ''}
                     ${result.confidence < 1 ? `<p><strong>Confidence:</strong> ${Math.round(result.confidence * 100)}%</p>` : ''}
                     <p><strong>Dimensions:</strong> ${result.dimensions.width} × ${result.dimensions.height}</p>
+                    ${result.bounding_box ? `<p><strong>Bounding Box:</strong> (${result.bounding_box.x1}, ${result.bounding_box.y1}) to (${result.bounding_box.x2}, ${result.bounding_box.y2})</p>` : ''}
+                    ${result.bounding_box ? `<p class="text-sm text-base-content/70"><em>Background shows full image context, highlighted object has primary border</em></p>` : ''}
                 </div>
             </div>
             <form method="dialog" class="modal-backdrop">

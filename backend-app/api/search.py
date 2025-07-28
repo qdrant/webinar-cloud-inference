@@ -3,7 +3,7 @@ from qdrant_client import QdrantClient, models
 from dotenv import load_dotenv
 import logging
 
-from models.schemas import SearchResponse, SearchResult, SearchRequest, Dimensionality, FacetResponse, FacetValue
+from models.schemas import SearchResponse, SearchResult, SearchRequest, Dimensionality, BoundingBox, FacetResponse, FacetValue
 from common.dependencies import get_qdrant_client, get_collection_name
 
 # Load environment variables
@@ -96,6 +96,17 @@ async def search_images(
             confidence = payload.get("confidence", 1.0)
             object_type = payload.get("class_name", None)
             dimensions = payload.get("shape", {"width": 300, "height": 200})
+            
+            # Extract bounding box if available
+            bounding_box = None
+            if payload.get("xyxy"):
+                xyxy = payload["xyxy"]
+                bounding_box = BoundingBox(
+                    x1=xyxy[0],
+                    y1=xyxy[1],
+                    x2=xyxy[2],
+                    y2=xyxy[3]
+                )
 
             results.append(
                 SearchResult(
@@ -106,6 +117,7 @@ async def search_images(
                     confidence=confidence,
                     object_type=object_type,
                     dimensions=Dimensionality(**dimensions),
+                    bounding_box=bounding_box,
                 )
             )
 

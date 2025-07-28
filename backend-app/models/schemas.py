@@ -9,6 +9,14 @@ class Dimensionality(BaseModel):
     height: int
 
 
+class BoundingBox(BaseModel):
+    """Bounding box coordinates in xyxy format (x1, y1, x2, y2)."""
+    x1: int
+    y1: int
+    x2: int
+    y2: int
+
+
 class SearchResult(BaseModel):
     """Individual search result, compatible with frontend."""
 
@@ -19,6 +27,7 @@ class SearchResult(BaseModel):
     confidence: Optional[float]
     object_type: Optional[str]
     dimensions: Dimensionality
+    bounding_box: Optional[BoundingBox] = None
 
 
 class SearchRequest(BaseModel):
