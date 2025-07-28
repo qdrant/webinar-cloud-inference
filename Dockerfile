@@ -23,6 +23,16 @@ FROM ghcr.io/astral-sh/uv:python3.11-bookworm AS backend-builder
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1
 
+# Install system dependencies including OpenGL libraries for OpenCV
+RUN apt-get update && apt-get install -y \
+    libgl1-mesa-glx \
+    libglib2.0-0 \
+    libsm6 \
+    libxext6 \
+    libxrender-dev \
+    libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
+
 # Set work directory
 WORKDIR /app
 
@@ -35,9 +45,6 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 # Copy backend application code
 COPY backend-app/ ./
-
-# Download YOLOv8n model during build
-RUN python -c "from ultralytics import YOLO; YOLO('yolov8n.pt')"
 
 # Sync the project (non-editable for production)
 RUN --mount=type=cache,target=/root/.cache/uv \
@@ -73,9 +80,6 @@ COPY --from=backend-builder --chown=app:app /app/api/ /app/api/
 COPY --from=backend-builder --chown=app:app /app/common/ /app/common/
 COPY --from=backend-builder --chown=app:app /app/models/ /app/models/
 
-# Copy the downloaded YOLOv8n model from builder stage
-COPY --from=backend-builder --chown=app:app /root/.cache/ultralytics /home/app/.cache/ultralytics
-
 # Copy built frontend assets from frontend-builder stage
 COPY --from=frontend-builder /app/frontend/dist ./static
 
@@ -91,6 +95,9 @@ ENV PATH="/app/.venv/bin:$PATH"
 ENV ULTRAALYTICS_CACHE_DIR="/home/app/.cache/ultralytics"
 
 USER app
+
+# Download YOLOv8n model during build (after dependencies are copied)
+RUN python -c "from ultralytics import YOLO; YOLO('yolov8n.pt')"
 
 # Expose port
 EXPOSE 8000
