@@ -149,3 +149,50 @@
     padding: 0 0.5rem; /* Adjusted to better match DaisyUI range thumb positioning */
     margin-top: 0.5rem;
 }
+
+/* Enhanced object type filter styling */
+#objectTypeContainer {
+    min-height: 2.5rem;
+}
+
+/* Object type filter chip styling */
+#objectTypeContainer label {
+    white-space: nowrap;
+    user-select: none;
+}
+
+/* Selected state for object type chips */
+#objectTypeContainer input:checked + span {
+    color: oklch(var(--p));
+}
+
+#objectTypeContainer input:checked ~ span:last-child {
+    background-color: oklch(var(--p));
+    color: oklch(var(--pc));
+}
+
+/* Hover effects for filter chips */
+#objectTypeContainer label:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px oklch(var(--bc) / 0.1);
+}
+
+/* Active/selected state for filter chips */
+#objectTypeContainer input:checked + span + span {
+    color: oklch(var(--p));
+}
+
+/* Filter card enhancements */
+.form-control .card {
+    transition: all 0.2s ease-in-out;
+}
+
+.form-control .card:hover {
+    box-shadow: 0 4px 12px oklch(var(--bc) / 0.1);
+}
+
+/* Button state styling */
+.btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}

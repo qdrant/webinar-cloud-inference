@@ -15,8 +15,10 @@ class ImageCatalog {
         this.confidenceMin = document.getElementById('confidenceMin');
         this.confidenceValue = document.getElementById('confidenceValue');
         this.objectTypeCheckboxes = document.querySelectorAll('input[name="objectType"]');
-        this.objectTypeLabel = document.getElementById('objectTypeLabel');
-        this.objectTypeDropdown = document.querySelector('.dropdown-content.menu');
+        this.objectTypeContainer = document.getElementById('objectTypeContainer');
+        this.selectedObjectCount = document.getElementById('selectedObjectCount');
+        this.clearObjectTypesBtn = document.getElementById('clearObjectTypes');
+        this.selectAllObjectTypesBtn = document.getElementById('selectAllObjectTypes');
 
         // Modal elements
         this.addImageBtn = document.getElementById('addImageBtn');
@@ -31,7 +33,6 @@ class ImageCatalog {
         this.lastSearchParams = null;
 
         this.initializeEventListeners();
-        this.updateObjectTypeLabel();
         this.updateConfidenceRange();
         this.toggleClearButton();
 
@@ -72,10 +73,14 @@ class ImageCatalog {
         // Object type multi-select - use debounced search
         this.objectTypeCheckboxes.forEach(checkbox => {
             checkbox.addEventListener('change', () => {
-                this.updateObjectTypeLabel();
+                this.updateSelectedObjectCount();
                 this.debouncedSearch();
             });
         });
+
+        // Object type filter buttons
+        this.clearObjectTypesBtn.addEventListener('click', () => this.clearAllObjectTypes());
+        this.selectAllObjectTypesBtn.addEventListener('click', () => this.selectAllObjectTypes());
 
         // Add Image modal functionality
         this.addImageBtn.addEventListener('click', () => this.openAddImageModal());
@@ -158,11 +163,11 @@ class ImageCatalog {
         this.objectTypeCheckboxes.forEach(checkbox => {
             checkbox.checked = false;
         });
-        this.updateObjectTypeLabel();
 
         // Reset confidence range
         this.confidenceMin.value = 25;
         this.updateConfidenceRange();
+        this.updateSelectedObjectCount();
     }
 
     async searchBackend(query, objectTypes = null, minConfidence = 0.25) {
@@ -287,19 +292,32 @@ class ImageCatalog {
         this.debouncedSearch();
     }
 
-    updateObjectTypeLabel() {
-        const selectedTypes = Array.from(this.objectTypeCheckboxes)
-            .filter(cb => cb.checked)
-            .map(cb => cb.value);
-
-        if (selectedTypes.length === 0) {
-            this.objectTypeLabel.textContent = 'Select object types...';
-        } else if (selectedTypes.length === 1) {
-            this.objectTypeLabel.textContent = selectedTypes[0];
-        } else {
-            this.objectTypeLabel.textContent = `${selectedTypes.length} types selected`;
-        }
+    updateSelectedObjectCount() {
+        const selectedCount = Array.from(this.objectTypeCheckboxes).filter(cb => cb.checked).length;
+        this.selectedObjectCount.textContent = `${selectedCount} selected`;
+        
+        // Update button states
+        this.clearObjectTypesBtn.disabled = selectedCount === 0;
+        this.selectAllObjectTypesBtn.disabled = selectedCount === this.objectTypeCheckboxes.length;
     }
+
+    clearAllObjectTypes() {
+        this.objectTypeCheckboxes.forEach(checkbox => {
+            checkbox.checked = false;
+        });
+        this.updateSelectedObjectCount();
+        this.debouncedSearch();
+    }
+
+    selectAllObjectTypes() {
+        this.objectTypeCheckboxes.forEach(checkbox => {
+            checkbox.checked = true;
+        });
+        this.updateSelectedObjectCount();
+        this.debouncedSearch();
+    }
+
+
 
     async loadObjectTypes() {
         try {
@@ -318,37 +336,42 @@ class ImageCatalog {
 
     populateObjectTypeFilter(objectTypes) {
         // Clear existing checkboxes
-        this.objectTypeDropdown.innerHTML = '';
+        this.objectTypeContainer.innerHTML = '';
 
         // Add new checkboxes based on backend data
         objectTypes.forEach(objectType => {
             const label = document.createElement('label');
-            label.className = 'label cursor-pointer';
-
-            const span = document.createElement('span');
-            span.className = 'label-text';
-            span.textContent = `${objectType.value} (${objectType.count})`;
+            label.className = 'flex items-center gap-2 px-3 py-2 rounded-full border border-base-300 hover:border-primary hover:bg-base-200 transition-all cursor-pointer text-sm';
 
             const input = document.createElement('input');
             input.type = 'checkbox';
-            input.className = 'checkbox checkbox-sm';
+            input.className = 'checkbox checkbox-primary checkbox-xs';
             input.value = objectType.value;
             input.name = 'objectType';
 
+            const objectName = document.createElement('span');
+            objectName.className = 'font-medium capitalize';
+            objectName.textContent = objectType.value;
+
+            const countSpan = document.createElement('span');
+            countSpan.className = 'text-xs text-base-content/60 bg-base-300 px-1.5 py-0.5 rounded-full';
+            countSpan.textContent = objectType.count;
+
             // Add event listener for the new checkbox
             input.addEventListener('change', () => {
-                this.updateObjectTypeLabel();
+                this.updateSelectedObjectCount();
                 this.debouncedSearch();
             });
 
-            label.appendChild(span);
             label.appendChild(input);
-            this.objectTypeDropdown.appendChild(label);
+            label.appendChild(objectName);
+            label.appendChild(countSpan);
+            this.objectTypeContainer.appendChild(label);
         });
 
         // Update the reference to checkboxes
         this.objectTypeCheckboxes = document.querySelectorAll('input[name="objectType"]');
-        this.updateObjectTypeLabel();
+        this.updateSelectedObjectCount();
     }
 
     showLoading() {

@@ -92,19 +92,24 @@
                     <div class="form-control">
                         <label class="label">
                             <span class="label-text font-medium">Object Types</span>
+                            <span class="label-text-alt text-primary" id="selectedObjectCount">0 selected</span>
                         </label>
-                        <div class="dropdown dropdown-bottom w-full">
-                            <div tabindex="0" role="button" class="btn btn-outline w-full justify-between" id="objectTypeButton">
-                                <span id="objectTypeLabel">Select object types...</span>
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-                                </svg>
-                            </div>
-                            <div tabindex="0" class="dropdown-content menu p-2 shadow bg-base-100 rounded-box w-full max-h-60 overflow-y-auto">
-                                <!-- Object types will be populated dynamically from the backend -->
-                                <div class="text-center py-4">
-                                    <span class="loading loading-spinner loading-sm"></span>
-                                    <span class="ml-2 text-sm">Loading object types...</span>
+                        <div class="card bg-base-100 shadow-sm border border-base-300">
+                            <div class="card-body p-4">
+                                <div id="objectTypeContainer" class="flex flex-wrap gap-2">
+                                    <!-- Object types will be populated dynamically from the backend -->
+                                    <div class="flex items-center justify-center py-8 w-full">
+                                        <span class="loading loading-spinner loading-sm"></span>
+                                        <span class="ml-3 text-sm text-base-content/70">Loading object types...</span>
+                                    </div>
+                                </div>
+                                <div class="card-actions justify-end pt-3 border-t border-base-200">
+                                    <button id="clearObjectTypes" class="btn btn-ghost btn-xs">
+                                        Clear All
+                                    </button>
+                                    <button id="selectAllObjectTypes" class="btn btn-primary btn-xs">
+                                        Select All
+                                    </button>
                                 </div>
                             </div>
                         </div>
