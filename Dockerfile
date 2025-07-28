@@ -75,7 +75,7 @@ WORKDIR /app
 COPY --from=backend-builder --chown=app:app /app/.venv /app/.venv
 
 # Copy backend application files from builder stage
-COPY --from=backend-builder --chown=app:app /app/main.py /app/
+COPY --from=backend-builder --chown=app:app /app/main.py /app/gunicorn.conf.py /app/
 COPY --from=backend-builder --chown=app:app /app/api/ /app/api/
 COPY --from=backend-builder --chown=app:app /app/common/ /app/common/
 COPY --from=backend-builder --chown=app:app /app/models/ /app/models/
@@ -107,4 +107,4 @@ HEALTHCHECK --interval=30s --timeout=30s --start-period=5s --retries=3 \
     CMD curl -f http://localhost:8000/ || exit 1
 
 # Run the application with gunicorn
-CMD ["gunicorn", "main:app", "--bind", "0.0.0.0:8000", "--port", "7860", "--workers", "4", "--worker-class", "uvicorn.workers.UvicornWorker"]
+CMD ["gunicorn", "main:app", "-c", "gunicorn.conf.py"]
