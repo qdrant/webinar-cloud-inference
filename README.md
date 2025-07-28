@@ -61,7 +61,11 @@ The Cloud Inference feature allows creating vectors from raw data by sending it 
 
 ## Usage
 
-### Backend Setup
+### Development Setup
+
+For development, you can run the services separately:
+
+#### Backend Setup
 
 1. **Navigate to backend directory**
    ```bash
@@ -87,7 +91,7 @@ The Cloud Inference feature allows creating vectors from raw data by sending it 
    # Or manually: uv run uvicorn main:app --reload --host 0.0.0.0 --port 8000
    ```
 
-### Frontend Setup
+#### Frontend Setup
 
 1. **Navigate to frontend directory**
    ```bash
@@ -103,6 +107,10 @@ The Cloud Inference feature allows creating vectors from raw data by sending it 
    ```bash
    npm run dev
    ```
+
+### Production Deployment
+
+For production, use the unified Docker container (see Docker Deployment section above).
 
 ## API Documentation
 
@@ -133,13 +141,46 @@ Open http://localhost:5173 (or the port shown by Vite) and use the web interface
 
 ## Docker Deployment
 
-For easier deployment, the project includes Docker configurations:
+The project uses a unified Docker container that combines both the backend API and frontend application. This simplifies deployment and reduces resource usage.
 
-```bash
-# Build and run with Docker Compose
-docker-compose up --build
+### Quick Start with Docker
+
+1. **Build the unified container:**
+   ```bash
+   # Using the build script
+   ./build.sh
+   
+   # Or manually
+   docker build -t webinar-app .
+   ```
+
+2. **Run the application:**
+   ```bash
+   # With environment variables
+   docker run -p 8000:8000 --env-file .env webinar-app
+   
+   # Or with inline environment variables
+   docker run -p 8000:8000 \
+     -e QDRANT_URL=your_qdrant_cluster_url \
+     -e QDRANT_API_KEY=your_qdrant_api_key \
+     -e QDRANT_COLLECTION_NAME=your_collection_name \
+     webinar-app
+   ```
+
+3. **Access the application:**
+   - **Frontend**: http://localhost:8000
+   - **API Documentation**: http://localhost:8000/docs
+   - **Health Check**: http://localhost:8000/health
+
+### Environment Variables
+
+Create a `.env` file in the root directory with your Qdrant credentials:
+
+```dotenv
+QDRANT_URL=your_qdrant_cluster_url
+QDRANT_API_KEY=your_qdrant_api_key
+QDRANT_COLLECTION_NAME=your_collection_name
 ```
 
-This will start all services including the backend API, frontend application, and nginx reverse proxy.
 
 For a detailed explanation of the system and its components, refer to the webinar recording and the source code in this repository.

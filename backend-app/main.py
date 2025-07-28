@@ -1,8 +1,11 @@
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 from dotenv import load_dotenv
 import logging
+import os
 
 from api.search import router as search_router
 from api.ingest import router as ingest_router
@@ -65,16 +68,55 @@ app.add_middleware(
 app.include_router(search_router, prefix="/api/v1", tags=["search"])
 app.include_router(ingest_router, prefix="/api/v1", tags=["ingest"])
 
+# Static files will be served through the catch-all route
+
 
 @app.get("/")
 async def root():
-    """Root endpoint with basic API information and health status."""
+    """Serve the frontend index.html at root."""
+    static_dir = os.path.join(os.path.dirname(__file__), "static")
+    index_path = os.path.join(static_dir, "index.html")
+    
+    if os.path.exists(index_path):
+        return FileResponse(index_path)
+    
+    # Fallback to API info if index.html doesn't exist
     return {
         "message": "Webinar Cloud Inference API",
         "version": "0.1.0",
         "status": "healthy",
         "docs": "/docs",
     }
+
+
+@app.get("/health")
+async def health():
+    """Health check endpoint."""
+    return {"status": "healthy"}
+
+
+@app.get("/{full_path:path}")
+async def serve_frontend(full_path: str):
+    """Serve frontend static files for all other routes."""
+    # Don't serve API routes
+    if full_path.startswith("api") or full_path.startswith("docs") or full_path.startswith("openapi"):
+        from fastapi import HTTPException
+        raise HTTPException(status_code=404, detail="Not found")
+    
+    # Try to serve the requested file from static directory
+    static_dir = os.path.join(os.path.dirname(__file__), "static")
+    file_path = os.path.join(static_dir, full_path)
+    
+    if os.path.exists(file_path) and os.path.isfile(file_path):
+        return FileResponse(file_path)
+    
+    # If file doesn't exist, serve index.html for SPA routing
+    index_path = os.path.join(static_dir, "index.html")
+    if os.path.exists(index_path):
+        return FileResponse(index_path)
+    
+    from fastapi import HTTPException
+    raise HTTPException(status_code=404, detail="Not found")
 
 
 if __name__ == "__main__":
