@@ -22,8 +22,8 @@ load_dotenv()
 # Configure logging
 logger = logging.getLogger(__name__)
 
-# Load the YOLO model from environment variable, default to yolov11n.pt
-yolo_model = os.getenv("YOLO_MODEL", "yolov11n.pt")
+# Load the YOLO model from environment variable, default to yolo11s.pt
+yolo_model = os.getenv("YOLO_MODEL", "yolo11s.pt")
 model = YOLO(yolo_model)
 
 router = APIRouter()
