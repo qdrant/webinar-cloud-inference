@@ -22,7 +22,7 @@ FROM ghcr.io/astral-sh/uv:python3.11-bookworm AS backend-builder
 # Set environment variables
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
-    YOLO_MODEL=yolov11n.pt
+    YOLO_MODEL=yolo11s.pt
 
 # Install system dependencies including OpenGL libraries for OpenCV
 RUN apt-get update && apt-get install -y \
@@ -57,7 +57,7 @@ FROM python:3.11-slim-bookworm
 # Set environment variables
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
-    YOLO_MODEL=yolov11n.pt
+    YOLO_MODEL=yolo11s.pt
 
 # Install system dependencies including OpenGL libraries for OpenCV
 RUN apt-get update && apt-get install -y \
@@ -99,14 +99,14 @@ ENV ULTRAALYTICS_CACHE_DIR="/home/app/.cache/ultralytics"
 USER app
 
 # Download YOLO model during build (after dependencies are copied)
-RUN python -c "import os; from ultralytics import YOLO; YOLO(os.getenv('YOLO_MODEL', 'yolov11n.pt'))"
+RUN python -c "import os; from ultralytics import YOLO; YOLO(os.getenv('YOLO_MODEL', 'yolo11s.pt'))"
 
 # Expose port
-EXPOSE 8000
+EXPOSE 7860
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=30s --start-period=5s --retries=3 \
-    CMD curl -f http://localhost:8000/ || exit 1
+    CMD curl -f http://localhost:7860/ || exit 1
 
 # Run the application with gunicorn
 CMD ["gunicorn", "main:app", "-c", "gunicorn.conf.py"]
