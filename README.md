@@ -1,12 +1,12 @@
 ---
-title: Qdrant Webinar: Cloud Inference
-emoji: 👁
+title: "Qdrant Webinar: Cloud Inference"
+emoji: 🖼️
 colorFrom: blue
 colorTo: yellow
 sdk: docker
 pinned: false
 license: apache-2.0
-short_description: Personal Image Catalog
+short_description: "Personal Image Catalog"
 ---
 
 # webinar-cloud-inference
