@@ -63,6 +63,9 @@ Create a `.env` file in the `backend-app` directory with the following entries:
 QDRANT_URL=your_qdrant_cluster_url
 QDRANT_API_KEY=your_qdrant_api_key
 QDRANT_COLLECTION_NAME=your_collection_name
+
+# YOLO Model Configuration (optional)
+YOLO_MODEL=yolov11n.pt
 ```
 
 You can rename `.env.example` to `.env` and fill in the values, or set these as environment variables.

@@ -21,7 +21,8 @@ FROM ghcr.io/astral-sh/uv:python3.11-bookworm AS backend-builder
 
 # Set environment variables
 ENV PYTHONUNBUFFERED=1 \
-    PYTHONDONTWRITEBYTECODE=1
+    PYTHONDONTWRITEBYTECODE=1 \
+    YOLO_MODEL=yolov11n.pt
 
 # Install system dependencies including OpenGL libraries for OpenCV
 RUN apt-get update && apt-get install -y \
@@ -55,7 +56,8 @@ FROM python:3.11-slim-bookworm
 
 # Set environment variables
 ENV PYTHONUNBUFFERED=1 \
-    PYTHONDONTWRITEBYTECODE=1
+    PYTHONDONTWRITEBYTECODE=1 \
+    YOLO_MODEL=yolov11n.pt
 
 # Install system dependencies including OpenGL libraries for OpenCV
 RUN apt-get update && apt-get install -y \
@@ -96,8 +98,8 @@ ENV ULTRAALYTICS_CACHE_DIR="/home/app/.cache/ultralytics"
 
 USER app
 
-# Download YOLOv8n model during build (after dependencies are copied)
-RUN python -c "from ultralytics import YOLO; YOLO('yolov8n.pt')"
+# Download YOLO model during build (after dependencies are copied)
+RUN python -c "import os; from ultralytics import YOLO; YOLO(os.getenv('YOLO_MODEL', 'yolov11n.pt'))"
 
 # Expose port
 EXPOSE 8000

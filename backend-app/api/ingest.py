@@ -7,6 +7,7 @@ import tempfile
 import uuid
 import requests
 import cv2
+import os
 from pathlib import Path
 from ultralytics import YOLO
 from supervision.utils.image import crop_image
@@ -21,8 +22,9 @@ load_dotenv()
 # Configure logging
 logger = logging.getLogger(__name__)
 
-# Load the YOLO model
-model = YOLO("yolov8n.pt")
+# Load the YOLO model from environment variable, default to yolov11n.pt
+yolo_model = os.getenv("YOLO_MODEL", "yolov11n.pt")
+model = YOLO(yolo_model)
 
 router = APIRouter()
 
