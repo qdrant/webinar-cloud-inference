@@ -109,8 +109,11 @@ For development, you can run the services separately:
 
 5. **Start the backend server**
    ```bash
-   ./start.sh
-   # Or manually: uv run uvicorn main:app --reload --host 0.0.0.0 --port 8000
+   # For development with uvicorn
+   uv run uvicorn main:app --reload --host 0.0.0.0 --port 7860
+   
+   # For production with gunicorn
+   uv run gunicorn main:app -c gunicorn.conf.py
    ```
 
 #### Frontend Setup
@@ -137,8 +140,8 @@ For production, use the unified Docker container (see Docker Deployment section 
 ## API Documentation
 
 Once the backend is running, visit:
-- **Interactive API docs**: http://localhost:8000/docs
-- **ReDoc documentation**: http://localhost:8000/redoc
+- **Interactive API docs**: http://localhost:7860/docs
+- **ReDoc documentation**: http://localhost:7860/redoc
 
 ## Usage Examples
 
@@ -146,7 +149,7 @@ Once the backend is running, visit:
 
 **Via API:**
 ```bash
-curl -X POST "http://localhost:8000/api/v1/ingest" \
+curl -X POST "http://localhost:7860/api/v1/ingest" \
      -H "Content-Type: application/json" \
      -d '{"url": "https://example.com/image.jpg"}'
 ```
@@ -154,12 +157,14 @@ curl -X POST "http://localhost:8000/api/v1/ingest" \
 ### Searching Images
 
 **Via API:**
+
 ```bash
-curl "http://localhost:8000/api/v1/search?query=cat%20sitting%20on%20a%20chair&limit=5"
+curl "http://localhost:7860/api/v1/search?query=cat%20sitting%20on%20a%20chair&limit=5"
 ```
 
 **Via Frontend:**
-Open http://localhost:5173 (or the port shown by Vite) and use the web interface.
+
+Open http://localhost:7860 and use the web interface.
 
 ## Docker Deployment
 
@@ -180,10 +185,10 @@ deployment and reduces resource usage.
 2. **Run the application:**
    ```bash
    # With environment variables
-   docker run -p 8000:8000 --env-file .env webinar-app
+   docker run -p 7860:7860 --env-file .env webinar-app
    
    # Or with inline environment variables
-   docker run -p 8000:8000 \
+   docker run -p 7860:7860 \
      -e QDRANT_URL=your_qdrant_cluster_url \
      -e QDRANT_API_KEY=your_qdrant_api_key \
      -e QDRANT_COLLECTION_NAME=your_collection_name \
@@ -191,9 +196,9 @@ deployment and reduces resource usage.
    ```
 
 3. **Access the application:**
-   - **Frontend**: http://localhost:8000
-   - **API Documentation**: http://localhost:8000/docs
-   - **Health Check**: http://localhost:8000/health
+   - **Frontend**: http://localhost:7860
+   - **API Documentation**: http://localhost:7860/docs
+   - **Health Check**: http://localhost:7860/health
 
 ### Environment Variables
 
