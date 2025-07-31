@@ -1,7 +1,6 @@
 #!/bin/bash
 
-# Build and run the unified webinar application
-
+# Build the unified webinar application
 echo "Building unified webinar application..."
 
 # Build the Docker image
