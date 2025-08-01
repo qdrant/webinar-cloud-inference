@@ -11,8 +11,9 @@ short_description: "Personal Image Catalog"
 
 # webinar-cloud-inference
 
-This repository contains materials from the hands-on webinar "How to Build a Multimodal Search Stack with One API". It 
-implements a personal image catalog that can be searched by image or text, with additional object detection capabilities.
+This repository contains materials from the hands-on webinar "[How to Build a Multimodal Search Stack with One 
+API](https://www.youtube.com/watch?v=A8BBdGC2xKs)". It implements a personal image catalog that can be searched by image 
+or text, with additional object detection capabilities.
 
 ## Software Stack
 
