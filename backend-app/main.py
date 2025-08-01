@@ -18,6 +18,9 @@ logger = logging.getLogger(__name__)
 # Load environment variables
 load_dotenv()
 
+# Check if ingest functionality should be enabled
+ENABLE_INGEST = os.getenv("ENABLE_INGEST", "true").lower() == "true"
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -66,7 +69,22 @@ app.add_middleware(
 
 # Include routers
 app.include_router(search_router, prefix="/api/v1", tags=["search"])
-app.include_router(ingest_router, prefix="/api/v1", tags=["ingest"])
+
+# Conditionally include ingest router
+if ENABLE_INGEST:
+    app.include_router(ingest_router, prefix="/api/v1", tags=["ingest"])
+    logger.info("Ingest functionality is enabled")
+else:
+    logger.info("Ingest functionality is disabled")
+
+
+@app.get("/api/v1/config")
+async def get_config():
+    """Get application configuration including feature flags."""
+    return {
+        "enable_ingest": ENABLE_INGEST,
+        "version": "0.1.0"
+    }
 
 # Static files will be served through the catch-all route
 

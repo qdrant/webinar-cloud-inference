@@ -67,9 +67,18 @@ QDRANT_COLLECTION_NAME=your_collection_name
 
 # YOLO Model Configuration (optional)
 YOLO_MODEL=yolo11s.pt
+
+# Feature Flags (optional)
+ENABLE_INGEST=true
 ```
 
 You can rename `.env.example` to `.env` and fill in the values, or set these as environment variables.
+
+### Feature Flags
+
+The application supports feature flags to control functionality:
+
+- **ENABLE_INGEST**: Controls whether the ingest functionality is available. When set to `false`, both the frontend and backend will hide the ingest features. Defaults to `true`.
 
 #### Qdrant Cloud Setup
 

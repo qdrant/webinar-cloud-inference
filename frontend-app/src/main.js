@@ -31,14 +31,17 @@ class ImageCatalog {
         this.isLoading = false;
         this.searchTimeout = null;
         this.lastSearchParams = null;
+        this.config = null;
 
         this.initializeEventListeners();
         this.updateConfidenceRange();
         this.toggleClearButton();
 
-        // Load object types from backend and then perform initial search
-        this.loadObjectTypes().then(() => {
-            this.performSearch();
+        // Load configuration and object types, then perform initial search
+        this.loadConfiguration().then(() => {
+            this.loadObjectTypes().then(() => {
+                this.performSearch();
+            });
         });
     }
 
@@ -406,6 +409,30 @@ class ImageCatalog {
 
 
 
+    async loadConfiguration() {
+        try {
+            const response = await fetch('/api/v1/config');
+            if (!response.ok) {
+                throw new Error(`Failed to fetch configuration: ${response.status}`);
+            }
+            this.config = await response.json();
+
+            // Enable/disable ingest functionality based on config
+            if (this.config.enable_ingest) {
+                this.addImageBtn.style.display = '';
+                this.addImageModal.style.display = '';
+            } else {
+                this.addImageBtn.style.display = 'none';
+                this.addImageModal.style.display = 'none';
+            }
+        } catch (error) {
+            console.error('Failed to load configuration:', error);
+            // If loading fails, keep ingest functionality disabled
+            this.addImageBtn.style.display = 'none';
+            this.addImageModal.style.display = 'none';
+        }
+    }
+
     async loadObjectTypes() {
         try {
             const response = await fetch('/api/v1/search/object_types');
@@ -420,6 +447,8 @@ class ImageCatalog {
             // If loading fails, keep the existing hardcoded options
         }
     }
+
+
 
     populateObjectTypeFilter(objectTypes) {
         // Clear existing checkboxes
@@ -527,6 +556,12 @@ class ImageCatalog {
 
     async handleImageSubmission(e) {
         e.preventDefault();
+
+        // Check if ingest is enabled
+        if (!this.config || !this.config.enable_ingest) {
+            this.showAlert('Ingest functionality is disabled', 'error');
+            return;
+        }
 
         const url = this.modalImageUrlInput.value.trim();
 

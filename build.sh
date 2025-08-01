@@ -10,12 +10,12 @@ if [ $? -eq 0 ]; then
     echo "Build successful!"
     echo ""
     echo "To run the application:"
-    echo "  docker run -p 8000:8000 --env-file .env webinar-app"
+    echo "  docker run -p 7860:7860 --env-file .env webinar-app"
     echo ""
     echo "Or with inline environment variables:"
-    echo "  docker run -p 8000:8000 -e QDRANT_URL=your_url -e QDRANT_API_KEY=your_key -e QDRANT_COLLECTION_NAME=your_collection webinar-app"
+    echo "  docker run -p 7860:7860 -e QDRANT_URL=your_url -e QDRANT_API_KEY=your_key -e QDRANT_COLLECTION_NAME=your_collection webinar-app"
     echo ""
-    echo "The application will be available at: http://localhost:8000"
+    echo "The application will be available at: http://localhost:7860"
 else
     echo "Build failed!"
     exit 1

@@ -87,14 +87,13 @@ COPY --from=frontend-builder /app/frontend/dist ./static
 
 # Create a non-root user
 RUN useradd --create-home --shell /bin/bash app && \
-    mkdir -p /home/app/.cache/ultralytics && \
+    mkdir -p /home/app/.config/Ultralytics && \
     chown -R app:app /app && \
-    chown -R app:app /home/app/.cache
+    chown -R app:app /home/app/.config
 
 # Set up the virtual environment path
 ENV VIRTUAL_ENV=/app/.venv
 ENV PATH="/app/.venv/bin:$PATH"
-ENV ULTRAALYTICS_CACHE_DIR="/home/app/.cache/ultralytics"
 
 USER app
 

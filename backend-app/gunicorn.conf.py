@@ -25,7 +25,7 @@ timeout = 120  # 2 minutes
 graceful_timeout = 30
 
 # Worker settings
-worker_connections = 1000  # Maximum number of connections each worker can handle
+worker_connections = 50  # Maximum number of connections each worker can handle
 keepalive = 5  # Seconds to wait between client requests before closing connection
 
 # For better performance with Uvicorn
