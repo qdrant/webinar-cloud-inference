@@ -5,7 +5,7 @@ description = "Add your description here"
 requires-python = ">=3.10"
 dependencies = [
     "fastapi>=0.116.1",
-    "python-dotenv>=1.1.1",
+    "python-dotenv>=1.2.2",
     "qdrant-client>=1.15.1",
     "supervision>=0.26.0",
     "ultralytics>=8.3.167",
